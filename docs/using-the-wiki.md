@@ -16,9 +16,10 @@ On macOS, install ICU and pkg-config with Homebrew and ensure `pkg-config` can f
 pnpm install
 pnpm build
 pnpm wiki setup
+pnpm wiki sync import ./wiki
 ```
 
-`pnpm build` compiles the embedded helper for the build host and generates the Prisma client. `pnpm wiki setup` creates `.dolt/` if needed and applies versioned SQL migrations. The project database stays in the ignored `.dolt/` directory; set `DOLT_DATA_DIR` to change its location. The migration scripts are generated from `prisma/schema.prisma` with `prisma migrate diff`; add a new versioned migration when the schema changes. `pnpm db:migrate` reruns setup and applies any unapplied migration files. The helper tracks applied migrations in `_WikiMigration`.
+`pnpm build` compiles the embedded helper for the build host and generates the Prisma client. `pnpm wiki setup` creates `.dolt/` if needed and applies versioned SQL migrations. Since `.dolt/` is ignored, a clean checkout needs the explicit import to seed its database from tracked Markdown. The import creates current content and new local edit history; it does not restore another database's history. For an existing database, imports use normal revision-conflict rules and do not overwrite divergent content. Before editing Markdown, export the local database projection to refresh revision frontmatter. The project database stays in `.dolt/`; set `DOLT_DATA_DIR` to change its location. The migration scripts are generated from `prisma/schema.prisma` with `prisma migrate diff`; add a new versioned migration when the schema changes. `pnpm db:migrate` reruns setup and applies any unapplied migration files. The helper tracks applied migrations in `_WikiMigration`.
 
 The built helper uses the Dolt embedded driver and the MySQL-compatible Prisma provider over a private stdin/stdout pipe. It disables Dolt telemetry. Use one Prisma client per data directory at a time; do not concurrently open the same data directory from multiple processes. Existing Dolt server data under `.dolt/` is retained; stop the old SQL server before running the embedded helper for the first time. Local setup recognizes the existing wiki tables and baselines the initial migration instead of recreating them.
 

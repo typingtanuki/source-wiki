@@ -32,11 +32,12 @@ From the repository root:
 pnpm install
 pnpm build
 pnpm wiki setup
+pnpm wiki sync import ./wiki
 ```
 
-`pnpm build` compiles `embedded/main.go` into a host-specific helper under the ignored `vendor/embedded-dolt/` directory, generates the Prisma client, then compiles TypeScript. Setup creates the Dolt database under `.dolt/` and applies the checked-in migrations. It is safe to rerun after migrations are added.
+`pnpm build` compiles `embedded/main.go` into a host-specific helper under the ignored `vendor/embedded-dolt/` directory, generates the Prisma client, then compiles TypeScript. Setup creates the Dolt database under `.dolt/` and applies the checked-in migrations. A clean checkout has no `.dolt/` data, so import the tracked Markdown once to populate the new database. This seeds current content, not another database's edit history. On an existing database, imports use normal revision-conflict rules and do not overwrite divergent content.
 
-The database path defaults to `.dolt/` in the current working directory. Set `DOLT_DATA_DIR` to use another data directory. The database itself is named `source_explainer` inside that root. Keep the data directory: it contains the wiki and should not be removed for routine builds or tests.
+The database path defaults to `.dolt/` in the current working directory. Set `DOLT_DATA_DIR` to use another data directory. The database itself is named `source_explainer` inside that root. Keep the data directory: it contains the wiki and should not be removed for routine builds or tests. Before editing Markdown, export the local database projection to refresh revision frontmatter; see [Maintain pages and Markdown](../how_to/maintain-wiki.md).
 
 ## First checks
 
