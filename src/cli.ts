@@ -10,11 +10,6 @@ const parseJson = (value: string | undefined) => {
 };
 
 async function main() {
-  try {
-    process.loadEnvFile();
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
-  }
   if (!command)
     throw new Error(
       "Usage: wiki <list|get|history|create-page|update-page|delete-page|create-section|update-section|delete-section|sync> ...",

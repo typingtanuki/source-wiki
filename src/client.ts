@@ -1,9 +1,17 @@
 import { PrismaMariaDb } from "@prisma/adapter-mariadb";
 import { PrismaClient } from "./generated/prisma/client.js";
 
-export function createPrismaClient(
-  connectionString = process.env.DATABASE_URL,
-) {
+export function createPrismaClient(connectionString?: string) {
+  if (connectionString === undefined) {
+    if (!process.env.DATABASE_URL) {
+      try {
+        process.loadEnvFile();
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+      }
+    }
+    connectionString = process.env.DATABASE_URL;
+  }
   if (!connectionString) throw new Error("DATABASE_URL must be set");
   const url = new URL(connectionString);
   if (url.protocol !== "mysql:")
