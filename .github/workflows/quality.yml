@@ -12,14 +12,16 @@ jobs:
       - uses: pnpm/action-setup@v4
         with:
           version: 12.15.0
+      - uses: actions/setup-go@v5
+        with:
+          go-version: 1.26.8
+      - run: sudo apt-get update && sudo apt-get install -y libicu-dev pkg-config
       - uses: actions/setup-node@v4
         with:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec prisma validate
-        env:
-          DATABASE_URL: mysql://root:password@127.0.0.1:3306/wiki
       - run: pnpm lint
       - run: pnpm lint:md
       - run: pnpm build

@@ -2,28 +2,29 @@
 
 ## Setup
 
-Dolt is bundled for the build host (Linux/macOS, amd64/arm64), pinned to 2.6.0 like Beads, and checked against the upstream release SHA-256 before packaging. No separate system Dolt installation is needed. Build and initialize this repository's ignored `.dolt/` data directory and private `.env` connection string:
+The wiki keeps its TypeScript and Prisma API while running Dolt's Go engine in a local helper process. It does not start a Dolt SQL server and does not use `DATABASE_URL`.
+
+Building requires Node.js 24, pnpm, Go 1.26.5+, pkg-config, and ICU development headers/libraries. For Ubuntu/Debian:
+
+```sh
+sudo apt-get install libicu-dev pkg-config
+```
+
+On macOS, install ICU and pkg-config with Homebrew and ensure `pkg-config` can find ICU (set `PKG_CONFIG_PATH` to the Homebrew ICU `lib/pkgconfig` directory if needed). The runtime machine must also have compatible ICU shared libraries. Builds are native to the current host; build the package on each target platform.
 
 ```sh
 pnpm install
 pnpm build
-pnpm dolt:setup
+pnpm wiki setup
 ```
 
-Start the bundled Dolt SQL server in a separate terminal and apply the Prisma schema:
+`pnpm build` compiles the embedded helper for the build host and generates the Prisma client. `pnpm wiki setup` creates `.dolt/` if needed and applies versioned SQL migrations. The project database stays in the ignored `.dolt/` directory; set `DOLT_DATA_DIR` to change its location. The migration scripts are generated from `prisma/schema.prisma` with `prisma migrate diff`; add a new versioned migration when the schema changes. `pnpm db:migrate` reruns setup and applies any unapplied migration files. The helper tracks applied migrations in `_WikiMigration`.
 
-```sh
-pnpm dolt:start
-pnpm db:push
-pnpm db:generate
-pnpm build
-```
-
-The default local URL points to database `source_explainer` in this repository's `.dolt/` directory. `pnpm dolt:setup` bundles the host Dolt binary if needed, generates credentials, and writes them to the git-ignored `.env`; it leaves an existing `.env` untouched. The build package includes the matching native binary, so the runtime can start it with `pnpm dolt:start` / `project-wiki server start` without a system Dolt install. This is a bundled sidecar SQL server (Prisma uses MySQL protocol), unlike Beads' in-process embedded engine. `.env.example` is only a template. Do not expose credentials in agent prompts or committed files. `DATABASE_URL` must use `mysql://user:password@host:port/database`. Prisma migrations are preferable for deployed schema evolution; use the schema push command for a fresh local development database.
+The built helper uses the Dolt embedded driver and the MySQL-compatible Prisma provider over a private stdin/stdout pipe. It disables Dolt telemetry. Use one Prisma client per data directory at a time; do not concurrently open the same data directory from multiple processes. Existing Dolt server data under `.dolt/` is retained; stop the old SQL server before running the embedded helper for the first time. Local setup recognizes the existing wiki tables and baselines the initial migration instead of recreating them.
 
 ## Agent API
 
-The TypeScript package exports `Wiki`, `createPrismaClient`, `WikiMarkdownSync`, input schemas, and typed conflict/not-found errors from `src/index.ts` (built package entry at `dist/src/index.js`). Instantiate `Wiki` with a Prisma client. Public mutation arguments are validated with Zod. Always pass `expectedRevision` to updates/deletes; a stale value raises `WikiConflictError`, while an absent or soft-deleted item raises `WikiNotFoundError`.
+The TypeScript package exports `Wiki`, `createPrismaClient`, `WikiMarkdownSync`, input schemas, and typed conflict/not-found errors from `src/index.ts` (built package entry at `dist/src/index.js`). `createPrismaClient()` uses `.dolt/` in the current working directory by default; pass a data directory or set `DOLT_DATA_DIR` to override it. Instantiate `Wiki` with a Prisma client. Public mutation arguments are validated with Zod. Always pass `expectedRevision` to updates/deletes; a stale value raises `WikiConflictError`, while an absent or soft-deleted item raises `WikiNotFoundError`.
 
 Quadrants use `tutorial`, `how_to`, `reference`, or `explanation`. Page and section IDs are stable path-safe identifiers (letters/digits followed by letters, digits, `.`, `_`, or `-`). Content and section bodies are Markdown. Section edits increment the containing page revision as well as the section revision. Each successful create/update/delete is committed together with an immutable history record. Deletes are soft deletes; query/list omit deleted content, while `history(pageId)` retains its edits. Actor and message metadata are optional.
 
@@ -39,14 +40,14 @@ try {
     id: "database-setup",
     title: "Database setup",
     quadrant: "how_to",
-    body: "Start Dolt, then run the migration command.",
+    body: "Build the package, then run `pnpm wiki setup`.",
     actor: "agent",
     message: "Document initial setup",
   });
   const updated = await wiki.updatePage({
     id: page.id,
     expectedRevision: page.revision,
-    body: "Start Dolt, then run `pnpm db:push`.",
+    body: "Run `pnpm wiki setup` to initialize embedded Dolt.",
     actor: "agent",
   });
   console.log(await wiki.history(updated.id));
@@ -57,15 +58,16 @@ try {
 
 ## CLI
 
-Build the package and set `DATABASE_URL` in the environment. The CLI prints results as JSON and returns a non-zero exit status for invalid input, conflicts, or database errors:
+Build the package before using the CLI. The database location is `.dolt/` by default or `DOLT_DATA_DIR` when set. The CLI prints results as JSON and returns a non-zero exit status for invalid input, conflicts, or database errors:
 
 ```sh
+pnpm wiki setup
 pnpm wiki list [search text]
 pnpm wiki get database-setup
 pnpm wiki history database-setup
-pnpm wiki create-page '{"id":"database-setup","title":"Database setup","quadrant":"how_to","body":"Start Dolt."}'
+pnpm wiki create-page '{"id":"database-setup","title":"Database setup","quadrant":"how_to","body":"Run pnpm wiki setup."}'
 pnpm wiki update-page '{"id":"database-setup","expectedRevision":1,"body":"Updated instructions."}'
-pnpm wiki create-section '{"pageId":"database-setup","id":"prerequisites","title":"Prerequisites","body":"Install Dolt first."}'
+pnpm wiki create-section '{"pageId":"database-setup","id":"prerequisites","title":"Prerequisites","body":"Install Go and ICU before building."}'
 pnpm wiki delete-section '{"pageId":"database-setup","id":"prerequisites","expectedRevision":1}'
 pnpm wiki delete-page '{"id":"database-setup","expectedRevision":2}'
 ```
@@ -88,4 +90,4 @@ Import is explicit, validates paths/frontmatter, and routes changes through norm
 
 ## Quality checks
 
-Run `pnpm lint`, `pnpm lint:md`, `pnpm build`, and `pnpm test`. Dolt/Prisma integration tests run when `DATABASE_URL` is set and the database schema has been applied. The integration test uses real Dolt/MySQL protocol operations; it is skipped in environments without a configured database.
+Run `pnpm lint`, `pnpm lint:md`, `pnpm build`, and `pnpm test`. After `pnpm build`, the integration test creates a temporary embedded Dolt database and exercises setup, transactions, audit history, and persistence across helper restarts. It does not use the local project database.

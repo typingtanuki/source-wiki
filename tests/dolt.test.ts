@@ -1,13 +1,13 @@
 import { execFileSync } from "node:child_process";
 import { describe, expect, it } from "vitest";
-import { doltExecutable } from "../src/dolt.js";
+import { embeddedDoltExecutable } from "../src/dolt.js";
 
-describe("bundled Dolt runtime", () => {
-  it("resolves and runs the version bundled for this platform", () => {
-    const executable = doltExecutable();
-    expect(executable).toContain("vendor/dolt/");
+describe("embedded Dolt runtime", () => {
+  it("resolves the bundled helper for this platform", () => {
+    const executable = embeddedDoltExecutable();
+    expect(executable).toContain("vendor/embedded-dolt/");
     expect(
       execFileSync(executable, ["version"], { encoding: "utf8" }),
-    ).toContain("2.6.0");
+    ).toContain("driver v2.4.1");
   });
 });

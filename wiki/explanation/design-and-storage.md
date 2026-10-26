@@ -1,7 +1,7 @@
 ---
 id: "design-and-storage"
 title: "Design and storage model"
-revision: 3
+revision: 4
 trailingNewlines: 0
 quadrant: explanation
 ---
@@ -13,7 +13,8 @@ This project provides agents a local, queryable, revision-aware source of projec
 ## Boundaries
 
 - TypeScript exposes the `Wiki` API and CLI. Zod validates every external mutation payload.
-- Prisma ORM 7 uses its MariaDB driver adapter to connect through Dolt's MySQL-compatible SQL protocol. Builds bundle Dolt 2.6.0 with a verified upstream SHA-256 for the target OS/architecture; the CLI starts it as a local SQL-server child process. `prisma/schema.prisma` defines the persisted schema; `.dolt/source_explainer` is the repository-local database.
+- Prisma ORM 7 uses the MySQL provider through a custom adapter to a Go helper using Dolt's embedded driver. SQL and values travel over the helper's private stdin/stdout pipe; no SQL server or TCP listener is started. The build host needs Go 1.26.5+, pkg-config, and ICU development files; the runtime host needs compatible ICU libraries. `.dolt/source_explainer` is the repository-local database.
+- Prisma schema changes use versioned SQL migrations generated from `prisma/schema.prisma` and applied by the embedded helper. Prisma's SQL migration CLI cannot connect to the private embedded transport.
 - Markdown files are an explicit import/export projection. They are not the authoritative database, and missing files never imply a delete.
 
 ## Revisions and history
@@ -26,6 +27,6 @@ Dolt also provides database-level version-control capabilities, but the current 
 
 Export writes stable quadrant/page paths with frontmatter for IDs and revisions, using temporary files and atomic rename. Sections live in a directory named for their page. Import validates Markdown metadata and uses normal CRUD operations, so accepted changes have the same validation, concurrency checks, and history as CLI/API edits. Conflicting revisions require a human/agent to reconcile explicitly.
 
-## Known operational boundary
+## Operational boundary
 
-The default local setup binds Dolt to `127.0.0.1:3306` and creates a local wiki account with access only to `source_explainer`. For deployed environments, configure a secured Dolt service and a private `DATABASE_URL`; do not reuse local credentials. The real-Dolt integration suite runs when a database URL is present.
+Build the helper on the host platform with Go and ICU installed, then run `pnpm wiki setup` to initialize `.dolt/` and apply migrations. The runtime owns one helper process per Prisma client; use one client per data directory at a time. Integration tests create an isolated temporary Dolt database and need no external service.

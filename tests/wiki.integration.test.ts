@@ -1,28 +1,62 @@
 import { randomUUID } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient } from "../src/client.js";
+import { setupLocalDolt } from "../src/dolt.js";
 import { Wiki } from "../src/wiki.js";
 
-const url = process.env.DATABASE_URL;
-describe.skipIf(!url)("Dolt/Prisma integration", () => {
-  let db: ReturnType<typeof createPrismaClient>;
-  let wiki: Wiki;
-  beforeAll(() => {
-    db = createPrismaClient(url);
+const projectDirectory = await mkdtemp(join(tmpdir(), "source-explainer-"));
+const dataDirectory = join(projectDirectory, ".dolt");
+let db: ReturnType<typeof createPrismaClient> | undefined;
+let wiki: Wiki;
+const pageId = `integration-${randomUUID()}`;
+
+describe("embedded Dolt/Prisma integration", () => {
+  beforeAll(async () => {
+    await setupLocalDolt(projectDirectory);
+    await setupLocalDolt(projectDirectory);
+    db = createPrismaClient(dataDirectory);
     wiki = new Wiki(db);
   });
-  const pageId = `integration-${randomUUID()}`;
 
   afterAll(async () => {
-    await db.$transaction(async (tx) => {
-      await tx.section.deleteMany({ where: { pageId } });
-      await tx.edit.deleteMany({ where: { pageId } });
-      await tx.page.deleteMany({ where: { id: pageId } });
-    });
-    await db.$disconnect();
+    try {
+      if (db) {
+        await db.$transaction(async (tx) => {
+          await tx.section.deleteMany({ where: { pageId } });
+          await tx.edit.deleteMany({ where: { pageId } });
+          await tx.page.deleteMany({ where: { id: pageId } });
+        });
+        await db.$disconnect();
+      }
+    } finally {
+      await rm(projectDirectory, { recursive: true, force: true });
+    }
   });
 
-  it("persists pages, section edits, and an ordered audit history", async () => {
+  it("sets up a database and persists atomic edits across helper restarts", async () => {
+    const client = db;
+    if (!client) throw new Error("integration database was not initialized");
+    const rollbackId = `${pageId}-rollback`;
+    await expect(
+      client.$transaction(async (tx) => {
+        await tx.page.create({
+          data: {
+            id: rollbackId,
+            title: "Must roll back",
+            quadrant: "reference",
+            body: "temporary",
+          },
+        });
+        throw new Error("force rollback");
+      }),
+    ).rejects.toThrow("force rollback");
+    expect(
+      await client.page.findUnique({ where: { id: rollbackId } }),
+    ).toBeNull();
+
     await wiki.createPage({
       id: pageId,
       title: "Integration test",
@@ -58,5 +92,13 @@ describe.skipIf(!url)("Dolt/Prisma integration", () => {
         ["update", "section"],
       ],
     );
+
+    await db?.$disconnect();
+    db = createPrismaClient(dataDirectory);
+    wiki = new Wiki(db);
+    expect(await wiki.queryPage(pageId)).toMatchObject({
+      title: "Integration test",
+      revision: 3,
+    });
   });
 });

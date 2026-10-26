@@ -1,21 +1,20 @@
 ---
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 3
+revision: 4
 trailingNewlines: 0
 quadrant: reference
 ---
 
 # CLI and input reference
 
-The CLI is exposed as `pnpm wiki <command>` after `pnpm build`. Results are JSON on stdout; validation, conflict, and database failures go to stderr and return a non-zero status. It reads `DATABASE_URL` from the environment or the local ignored `.env`.
+The CLI is exposed as `pnpm wiki <command>` after `pnpm build`. Results are JSON on stdout; validation, conflict, and database failures go to stderr and return a non-zero status. The default database is `.dolt/` under the current project directory; set `DOLT_DATA_DIR` to use another location.
 
 ## Commands
 
 | Command | Input | Result |
 | --- | --- | --- |
-| `setup` | Current Git repository | Initializes local Dolt data and private `.env` |
-| `server start` | Initialized repository | Starts bundled Dolt SQL server on loopback |
+| `setup` | Current Git repository | Initializes embedded Dolt and applies SQL migrations |
 | `list [text]` | Optional substring query | Active pages, ordered by quadrant and ID |
 | `get <page-id>` | Stable page ID | Active page with active sections |
 | `history <page-id>` | Stable page ID | Page and section edit records in time order |
@@ -36,4 +35,4 @@ Quadrants: `tutorial`, `how_to`, `reference`, `explanation`. IDs are 1–191 cha
 
 ## Quality commands
 
-Run `pnpm lint`, `pnpm lint:md`, `pnpm build`, `pnpm test`, and `pnpm db:push` when validating a fresh local database. Integration tests use the configured Dolt/MySQL connection when `DATABASE_URL` is set.
+Build on the target host with Go, pkg-config, and ICU installed, then run `pnpm wiki setup`, `pnpm lint`, `pnpm lint:md`, and `pnpm test`. Integration tests use an isolated temporary embedded Dolt database and do not require a running SQL server or `DATABASE_URL`.
