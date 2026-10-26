@@ -43,7 +43,7 @@ pnpm wiki sync export ./wiki
 pnpm lint:md
 ```
 
-The page is `<root>/<quadrant>/<page-id>.md`; its sections are in `<root>/<quadrant>/<page-id>/<section-id>.md`. Missing files never mean deletion, and export does not remove obsolete or untracked files. Use the CLI/API to delete content. Import walks files sequentially: if a later file conflicts, earlier files in the same import may already have been applied. Review the returned changed IDs and export after resolving any conflict.
+The page is `<root>/<quadrant>/<page-id>.md`; its sections are in `<root>/<quadrant>/<page-id>/<section-id>.md`. Missing files never mean deletion, and export does not remove obsolete or untracked files. Use the CLI/API to delete content. Import validates every file and checks known revision conflicts before applying changes sequentially. A database/write failure or concurrent change during application can still leave partial changes; after an error, inspect `get`/`history` and export the current state before continuing.
 
 For stale edits, preserve the local version, compare it with `pnpm wiki get` and `pnpm wiki history`, choose or merge the desired content, export the current database revision, then reapply. Do not edit frontmatter revisions by hand to bypass the check; see [Resolve conflicts](maintain-wiki/resolve-conflicts.md).
 

@@ -67,4 +67,4 @@ pnpm wiki sync export ./wiki
 pnpm lint:md
 ```
 
-See [Markdown synchronization](../explanation/markdown-sync.md) for file layout, safe import behavior, conflicts, and its non-atomic batch boundary. For a complete tour, start at [Project overview](../explanation/project-overview.md).
+See [Markdown synchronization](../explanation/markdown-sync.md) for file layout, preflighted imports, conflicts, and the remaining non-transactional apply boundary. For a complete tour, start at [Project overview](../explanation/project-overview.md).

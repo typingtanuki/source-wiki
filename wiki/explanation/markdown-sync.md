@@ -27,7 +27,7 @@ Page frontmatter contains JSON-quoted `id` and `title`, page `revision`, `traili
 
 ## Import
 
-`import()` walks the four known quadrant directories and processes page files sequentially. It validates frontmatter, title/heading consistency, quadrant/path/page-ID consistency, and section filename/ID consistency. For each item:
+`import()` reads the four known quadrant directories in stable order, parses every recognized page and section file, validates frontmatter, paths, IDs, and mutation inputs, then checks all known revision conflicts before writing. If preflight succeeds, it applies the prepared changes sequentially. For each item:
 
 - Missing database item: create it through `Wiki`, with a normal edit-history row.
 - Matching revision and changed content: update using the current revision, recording history.
@@ -38,6 +38,6 @@ It returns IDs of changed pages and sections. A file deletion is ignored; use th
 
 ## Failure and recovery boundary
 
-Import is not transactional across the entire directory and does not preflight all candidate files. It applies each page/section as it goes; a malformed or stale later file can fail after earlier files were committed. On failure, inspect the returned progress if available, then query/history and export to see the current state before continuing.
+Import is not transactional across the entire directory. Preflight prevents malformed files and already-stale content from causing earlier files to be applied, but a database/write failure or concurrent change during the sequential apply phase can still leave partial changes; a rejected call does not return its accumulated IDs. After such a failure, query/history and export to inspect current state before continuing.
 
 To resolve a conflict, copy the local edit, inspect `pnpm wiki get` and `pnpm wiki history`, choose/merge content, export the latest revision, reapply the merged body, then import. Do not change frontmatter revisions to suppress conflict checks. Missing files never represent deletion, and export intentionally avoids destructive cleanup. See [Conflict recovery](../how_to/maintain-wiki/resolve-conflicts.md).

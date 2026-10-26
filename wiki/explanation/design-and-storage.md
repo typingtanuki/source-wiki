@@ -32,7 +32,7 @@ The data root defaults to `.dolt/`; the Dolt database inside it is `source_expla
 
 ## Disk projection
 
-Exports use stable quadrant/page paths, frontmatter IDs/revisions, temporary files, and rename. Imports validate and apply each file through normal mutations. Import is sequential, not atomic across the entire directory: a conflict in a later file can occur after earlier files have been applied. Missing files never imply deletion, and export does not prune obsolete projections. See [Markdown sync](markdown-sync.md).
+Exports use stable quadrant/page paths, frontmatter IDs/revisions, temporary files, and rename. Imports validate all files and known revision conflicts before applying changes sequentially through normal mutations. The directory is not transactional: database failures or concurrent changes during application can still leave partial changes. Missing files never imply deletion, and export does not prune obsolete projections. See [Markdown sync](markdown-sync.md).
 
 ## Further reading
 

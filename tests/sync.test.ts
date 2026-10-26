@@ -23,6 +23,7 @@ function fakeWiki(current = { ...page }) {
   const api = {
     searchPages: async () => [current],
     queryPage: async () => current,
+    history: async () => [],
     createPage: async (data: typeof page) => {
       current = { ...data, revision: 1, sections: [] };
       return current;
@@ -51,6 +52,37 @@ describe("Markdown sync", () => {
       await new WikiMarkdownSync(api as unknown as Wiki, root).import(),
     ).toEqual(["getting-started"]);
     expect((await api.queryPage())?.body).toBe("Use the tool.");
+  });
+
+  it("preflights later conflicts before applying earlier file updates", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));
+    const currentPages = new Map([
+      ["a-first", { ...page, id: "a-first" }],
+      ["z-stale", { ...page, id: "z-stale", revision: 2, body: "Database" }],
+    ]);
+    const updates: string[] = [];
+    const api = {
+      queryPage: async (id: string) => currentPages.get(id) ?? null,
+      history: async () => [],
+      updatePage: async (data: { id: string }) => updates.push(data.id),
+    };
+    const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
+    const directory = path.join(root, "tutorial");
+    await import("node:fs/promises").then(({ mkdir }) =>
+      mkdir(directory, { recursive: true }),
+    );
+    await writeFile(
+      path.join(directory, "a-first.md"),
+      '---\nid: "a-first"\ntitle: "Getting started"\nrevision: 1\nquadrant: tutorial\n---\n\nChanged.',
+    );
+    await writeFile(
+      path.join(directory, "z-stale.md"),
+      '---\nid: "z-stale"\ntitle: "Getting started"\nrevision: 1\nquadrant: tutorial\n---\n\nLocal edit.',
+    );
+
+    await expect(sync.import()).rejects.toBeInstanceOf(WikiConflictError);
+    expect(updates).toEqual([]);
+    expect(currentPages.get("a-first")?.body).toBe(page.body);
   });
 
   it("rejects stale files rather than overwriting newer database edits", async () => {
