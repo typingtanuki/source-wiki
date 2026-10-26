@@ -13,16 +13,24 @@
   "bin": {
     "project-wiki": "./dist/src/cli.js"
   },
+  "files": [
+    "dist/src",
+    "vendor/dolt",
+    "prisma/schema.prisma",
+    "scripts/bundle-dolt.sh",
+    "scripts/setup-local-dolt.sh"
+  ],
   "scripts": {
-    "build": "tsc",
+    "build": "bash scripts/bundle-dolt.sh && pnpm db:generate && tsc",
+    "prepack": "pnpm build",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
     "lint:md": "markdownlint-cli2 \"ROADMAP.md\" \"docs/**/*.md\" \"wiki/**/*.md\"",
     "db:push": "prisma db push",
-    "dolt:setup": "bash scripts/setup-local-dolt.sh",
-    "dolt:start": "dolt sql-server --data-dir=.dolt --host=127.0.0.1 --port=3306",
+    "dolt:setup": "node dist/src/cli.js setup",
+    "dolt:start": "node dist/src/cli.js server start",
     "db:generate": "prisma generate",
     "wiki": "node dist/src/cli.js",
     "db:migrate": "prisma migrate dev"

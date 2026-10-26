@@ -1,4 +1,4 @@
-import { defineConfig, env } from "prisma/config";
+import { defineConfig } from "prisma/config";
 
 try {
   process.loadEnvFile();
@@ -8,5 +8,9 @@ try {
 
 export default defineConfig({
   schema: "prisma/schema.prisma",
-  datasource: { url: env("DATABASE_URL") },
+  datasource: {
+    url:
+      process.env.DATABASE_URL ??
+      "mysql://wiki:local-setup-required@127.0.0.1:3306/source_explainer",
+  },
 });

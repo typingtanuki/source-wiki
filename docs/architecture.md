@@ -2,7 +2,8 @@
 
 ## Storage and runtime
 
-- Use TypeScript with Prisma ORM 7's MySQL connector against Dolt's MySQL-compatible SQL server. Pin Prisma 7 while Prisma 8's MySQL support is unavailable; qualify the pinned Prisma/Dolt versions with a real-Dolt integration test before release.
+- Use TypeScript with Prisma ORM 7's MySQL connector against Dolt's MySQL-compatible SQL server. Pin Prisma 7 while Prisma 8's MySQL support is unavailable.
+- Bundle Dolt 2.6.0's platform-native release binary in each build, verifying the upstream SHA-256. The Prisma path uses it as a managed sidecar SQL server; unlike Beads' Go binary, this tool does not embed Dolt in-process.
 - Dolt is the application database and version-control substrate. App-level edit records provide attributable, queryable history; Dolt commits/versioning remain useful for database snapshots but do not replace those records.
 - Keep the first interface as a library and CLI, not an HTTP service. Validate all external input at the boundary with Zod.
 

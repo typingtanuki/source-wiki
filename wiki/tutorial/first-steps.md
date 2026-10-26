@@ -1,7 +1,7 @@
 ---
 id: "first-steps"
 title: "Build and use the project wiki"
-revision: 2
+revision: 3
 trailingNewlines: 0
 quadrant: tutorial
 ---
@@ -12,10 +12,11 @@ Welcome to the source-explainer wiki. This walkthrough gets the TypeScript tool 
 
 ## Start Dolt
 
-Install Dolt if needed, then initialize the local database and private connection settings:
+Build the project to fetch the checksum-verified, platform-specific Dolt binary, then initialize the local database and private connection settings:
 
 ```sh
 pnpm install
+pnpm build
 pnpm dolt:setup
 ```
 
@@ -25,12 +26,10 @@ In a separate terminal, keep the local SQL server running:
 pnpm dolt:start
 ```
 
-Apply the Prisma schema and build the CLI:
+Apply the Prisma schema:
 
 ```sh
 pnpm db:push
-pnpm db:generate
-pnpm build
 ```
 
 ## Explore the wiki

@@ -1,7 +1,7 @@
 ---
 id: "design-and-storage"
 title: "Design and storage model"
-revision: 2
+revision: 3
 trailingNewlines: 0
 quadrant: explanation
 ---
@@ -13,7 +13,7 @@ This project provides agents a local, queryable, revision-aware source of projec
 ## Boundaries
 
 - TypeScript exposes the `Wiki` API and CLI. Zod validates every external mutation payload.
-- Prisma ORM 7 uses its MariaDB driver adapter to connect through Dolt's MySQL-compatible SQL protocol. `prisma/schema.prisma` defines the persisted schema; `.dolt/source_explainer` is the repository-local database.
+- Prisma ORM 7 uses its MariaDB driver adapter to connect through Dolt's MySQL-compatible SQL protocol. Builds bundle Dolt 2.6.0 with a verified upstream SHA-256 for the target OS/architecture; the CLI starts it as a local SQL-server child process. `prisma/schema.prisma` defines the persisted schema; `.dolt/source_explainer` is the repository-local database.
 - Markdown files are an explicit import/export projection. They are not the authoritative database, and missing files never imply a delete.
 
 ## Revisions and history

@@ -1,7 +1,7 @@
 ---
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 2
+revision: 3
 trailingNewlines: 0
 quadrant: reference
 ---
@@ -14,6 +14,8 @@ The CLI is exposed as `pnpm wiki <command>` after `pnpm build`. Results are JSON
 
 | Command | Input | Result |
 | --- | --- | --- |
+| `setup` | Current Git repository | Initializes local Dolt data and private `.env` |
+| `server start` | Initialized repository | Starts bundled Dolt SQL server on loopback |
 | `list [text]` | Optional substring query | Active pages, ordered by quadrant and ID |
 | `get <page-id>` | Stable page ID | Active page with active sections |
 | `history <page-id>` | Stable page ID | Page and section edit records in time order |

@@ -3,6 +3,7 @@
 .dolt/
 node_modules/
 src/generated/
+vendor/dolt/
 dist/
 .env
 *.db

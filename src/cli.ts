@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { createPrismaClient } from "./client.js";
+import { setupLocalDolt, startDoltServer } from "./dolt.js";
 import { WikiMarkdownSync } from "./sync.js";
 import { Wiki } from "./wiki.js";
 
@@ -12,8 +13,17 @@ const parseJson = (value: string | undefined) => {
 async function main() {
   if (!command)
     throw new Error(
-      "Usage: wiki <list|get|history|create-page|update-page|delete-page|create-section|update-section|delete-section|sync> ...",
+      "Usage: wiki <setup|server start|list|get|history|create-page|update-page|delete-page|create-section|update-section|delete-section|sync> ...",
     );
+  if (command === "setup") {
+    await setupLocalDolt();
+    return;
+  }
+  if (command === "server") {
+    if (args[0] !== "start") throw new Error("Usage: wiki server start");
+    await startDoltServer();
+    return;
+  }
   const db = createPrismaClient();
   try {
     const wiki = new Wiki(db);

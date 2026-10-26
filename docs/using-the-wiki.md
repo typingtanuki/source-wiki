@@ -2,14 +2,15 @@
 
 ## Setup
 
-Install Dolt (see the [official Linux instructions](https://www.dolthub.com/docs/introduction/installation/linux/)), then initialize this repository's ignored `.dolt/` data directory and a private `.env` connection string:
+Dolt is bundled for the build host (Linux/macOS, amd64/arm64), pinned to 2.6.0 like Beads, and checked against the upstream release SHA-256 before packaging. No separate system Dolt installation is needed. Build and initialize this repository's ignored `.dolt/` data directory and private `.env` connection string:
 
 ```sh
 pnpm install
+pnpm build
 pnpm dolt:setup
 ```
 
-Start the SQL server in a separate terminal and apply the Prisma schema:
+Start the bundled Dolt SQL server in a separate terminal and apply the Prisma schema:
 
 ```sh
 pnpm dolt:start
@@ -18,7 +19,7 @@ pnpm db:generate
 pnpm build
 ```
 
-The default local URL points to database `source_explainer` in this repository's `.dolt/` directory. `pnpm dolt:setup` generates credentials and writes them to the git-ignored `.env`; it leaves an existing `.env` untouched. `.env.example` is only a template. Do not expose credentials in agent prompts or committed files. `DATABASE_URL` must use `mysql://user:password@host:port/database`. Prisma migrations are preferable for deployed schema evolution; use the schema push command for a fresh local development database.
+The default local URL points to database `source_explainer` in this repository's `.dolt/` directory. `pnpm dolt:setup` bundles the host Dolt binary if needed, generates credentials, and writes them to the git-ignored `.env`; it leaves an existing `.env` untouched. The build package includes the matching native binary, so the runtime can start it with `pnpm dolt:start` / `project-wiki server start` without a system Dolt install. This is a bundled sidecar SQL server (Prisma uses MySQL protocol), unlike Beads' in-process embedded engine. `.env.example` is only a template. Do not expose credentials in agent prompts or committed files. `DATABASE_URL` must use `mysql://user:password@host:port/database`. Prisma migrations are preferable for deployed schema evolution; use the schema push command for a fresh local development database.
 
 ## Agent API
 
