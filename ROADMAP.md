@@ -18,7 +18,7 @@ Build a TypeScript tool that lets agents query and maintain a project wiki store
 The durable implementation work is tracked in Beads under epic **`source-explainer-qby`**. Child issues:
 
 | Step | Bead | Work |
-|---|---|---|
+| --- | --- | --- |
 | 1 | `source-explainer-qby.1` | Define wiki architecture and repository conventions |
 | 2 | `source-explainer-qby.2` | Set up TypeScript, Zod, Prisma/Dolt, and strict Biome |
 | 3 | `source-explainer-qby.3` | Implement wiki schema, page operations, and edit history |
