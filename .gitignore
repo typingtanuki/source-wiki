@@ -1,6 +1,9 @@
 
 # Beads / Dolt files (added by bd init)
 .dolt/
+node_modules/
+dist/
+.env
 *.db
 .beads-credential-key
 .beads/proxieddb/
