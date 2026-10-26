@@ -10,6 +10,9 @@
       "import": "./dist/src/index.js"
     }
   },
+  "bin": {
+    "project-wiki": "./dist/src/cli.js"
+  },
   "scripts": {
     "build": "tsc",
     "test": "vitest run",
@@ -19,6 +22,7 @@
     "lint:md": "markdownlint-cli2 \"ROADMAP.md\" \"docs/**/*.md\" \"wiki/**/*.md\"",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
+    "wiki": "node dist/src/cli.js",
     "db:migrate": "prisma migrate dev"
   },
   "keywords": [],
