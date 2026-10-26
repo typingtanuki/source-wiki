@@ -29,14 +29,16 @@ function serialize(
   header: { id: string; title: string; revision: number; quadrant?: Quadrant },
   body: string,
 ): string {
+  const trailingNewlines = body.match(/\n*$/)?.[0].length ?? 0;
   const lines = [
     "---",
     `id: ${JSON.stringify(header.id)}`,
     `title: ${JSON.stringify(header.title)}`,
     `revision: ${header.revision}`,
+    `trailingNewlines: ${trailingNewlines}`,
   ];
   if (header.quadrant) lines.push(`quadrant: ${header.quadrant}`);
-  return `${lines.join("\n")}\n---\n\n${body}`;
+  return `${lines.join("\n")}\n---\n\n# ${header.title}\n\n${body.replace(/\n+$/, "")}\n`;
 }
 
 function parse(content: string) {
@@ -45,7 +47,7 @@ function parse(content: string) {
     throw new Error("Invalid wiki Markdown frontmatter");
   const values: Record<string, string> = {};
   for (const line of match[1].split("\n")) {
-    const pair = /^([a-z]+):\s*(.*)$/.exec(line);
+    const pair = /^([A-Za-z]+):\s*(.*)$/.exec(line);
     if (!pair?.[1] || pair[2] === undefined || pair[1] in values)
       throw new Error("Invalid or duplicate wiki frontmatter field");
     values[pair[1]] = pair[2];
@@ -59,7 +61,17 @@ function parse(content: string) {
     values.quadrant === undefined
       ? undefined
       : quadrantSchema.parse(values.quadrant);
-  return { ...header, ...(quadrant ? { quadrant } : {}), body: match[2] };
+  const trailingNewlines = z.coerce
+    .number()
+    .int()
+    .min(0)
+    .parse(values.trailingNewlines ?? 0);
+  const heading = /^# (.*)\n(?:\n)?/.exec(match[2]);
+  if (heading && heading[1] !== header.title)
+    throw new Error("Markdown heading does not match frontmatter title");
+  const rawBody = heading ? match[2].slice(heading[0].length) : match[2];
+  const body = rawBody.replace(/\n$/, "") + "\n".repeat(trailingNewlines);
+  return { ...header, ...(quadrant ? { quadrant } : {}), body };
 }
 
 async function atomicWrite(file: string, content: string) {

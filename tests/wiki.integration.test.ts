@@ -14,13 +14,11 @@ describe.skipIf(!url)("Dolt/Prisma integration", () => {
   const pageId = `integration-${randomUUID()}`;
 
   afterAll(async () => {
-    const page = await wiki.queryPage(pageId);
-    if (page)
-      await wiki.deletePage({
-        id: pageId,
-        expectedRevision: page.revision,
-        actor: "test",
-      });
+    await db.$transaction(async (tx) => {
+      await tx.section.deleteMany({ where: { pageId } });
+      await tx.edit.deleteMany({ where: { pageId } });
+      await tx.page.deleteMany({ where: { id: pageId } });
+    });
     await db.$disconnect();
   });
 

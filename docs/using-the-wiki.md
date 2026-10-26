@@ -2,16 +2,23 @@
 
 ## Setup
 
-Install dependencies, start a Dolt SQL server/database that accepts MySQL-protocol connections, copy `.env.example` to `.env`, and set `DATABASE_URL` to that database. Apply the initial schema and generate Prisma Client:
+Install Dolt (see the [official Linux instructions](https://www.dolthub.com/docs/introduction/installation/linux/)), then initialize this repository's ignored `.dolt/` data directory and a private `.env` connection string:
 
 ```sh
 pnpm install
+pnpm dolt:setup
+```
+
+Start the SQL server in a separate terminal and apply the Prisma schema:
+
+```sh
+pnpm dolt:start
 pnpm db:push
 pnpm db:generate
 pnpm build
 ```
 
-`DATABASE_URL` must use `mysql://user:password@host:port/database`. Do not expose credentials in agent prompts or committed files. Prisma migrations are preferable for deployed schema evolution; use the schema push command for a fresh local development database.
+The default local URL points to database `source_explainer` in this repository's `.dolt/` directory. `pnpm dolt:setup` generates credentials and writes them to the git-ignored `.env`; it leaves an existing `.env` untouched. `.env.example` is only a template. Do not expose credentials in agent prompts or committed files. `DATABASE_URL` must use `mysql://user:password@host:port/database`. Prisma migrations are preferable for deployed schema evolution; use the schema push command for a fresh local development database.
 
 ## Agent API
 

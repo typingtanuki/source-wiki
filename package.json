@@ -21,6 +21,8 @@
     "lint:fix": "biome check --write .",
     "lint:md": "markdownlint-cli2 \"ROADMAP.md\" \"docs/**/*.md\" \"wiki/**/*.md\"",
     "db:push": "prisma db push",
+    "dolt:setup": "bash scripts/setup-local-dolt.sh",
+    "dolt:start": "dolt sql-server --data-dir=.dolt --host=127.0.0.1 --port=3306",
     "db:generate": "prisma generate",
     "wiki": "node dist/src/cli.js",
     "db:migrate": "prisma migrate dev"
