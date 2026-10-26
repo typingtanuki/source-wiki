@@ -1,0 +1,71 @@
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import os from "node:os";
+import path from "node:path";
+import { afterEach, describe, expect, it } from "vitest";
+import { WikiMarkdownSync } from "../src/sync.js";
+import { type Wiki, WikiConflictError } from "../src/wiki.js";
+
+const page = {
+  id: "getting-started",
+  title: "Getting started",
+  quadrant: "tutorial" as const,
+  body: "Run the tool.",
+  revision: 1,
+  sections: [],
+};
+let root = "";
+afterEach(async () => {
+  if (root) await rm(root, { recursive: true, force: true });
+  root = "";
+});
+
+function fakeWiki(current = { ...page }) {
+  const api = {
+    searchPages: async () => [current],
+    queryPage: async () => current,
+    createPage: async (data: typeof page) => {
+      current = { ...data, revision: 1, sections: [] };
+      return current;
+    },
+    updatePage: async (data: Partial<typeof page>) => {
+      current = { ...current, ...data, revision: current.revision + 1 };
+      return current;
+    },
+  };
+  return { api, sync: new WikiMarkdownSync(api as unknown as Wiki, "") };
+}
+
+describe("Markdown sync", () => {
+  it("exports stable frontmatter and imports edits with optimistic revisions", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));
+    const { api } = fakeWiki();
+    const exporter = new WikiMarkdownSync(api as unknown as Wiki, root);
+    await exporter.export();
+    const file = path.join(root, "tutorial", "getting-started.md");
+    expect(await readFile(file, "utf8")).toContain("revision: 1\n");
+    await writeFile(
+      file,
+      (await readFile(file, "utf8")).replace("Run the tool.", "Use the tool."),
+    );
+    expect(
+      await new WikiMarkdownSync(api as unknown as Wiki, root).import(),
+    ).toEqual(["getting-started"]);
+    expect((await api.queryPage())?.body).toBe("Use the tool.");
+  });
+
+  it("rejects stale files rather than overwriting newer database edits", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));
+    const current = { ...page, revision: 2, body: "New database text." };
+    const { api } = fakeWiki(current);
+    const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
+    const directory = path.join(root, "tutorial");
+    await import("node:fs/promises").then(({ mkdir }) =>
+      mkdir(directory, { recursive: true }),
+    );
+    await writeFile(
+      path.join(directory, "getting-started.md"),
+      '---\nid: "getting-started"\ntitle: "Getting started"\nrevision: 1\nquadrant: tutorial\n---\n\nLocal edit.',
+    );
+    await expect(sync.import()).rejects.toBeInstanceOf(WikiConflictError);
+  });
+});
