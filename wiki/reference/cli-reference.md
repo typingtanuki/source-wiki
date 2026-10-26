@@ -1,38 +1,65 @@
 ---
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 4
+revision: 5
 trailingNewlines: 0
 quadrant: reference
 ---
 
 # CLI and input reference
 
-The CLI is exposed as `pnpm wiki <command>` after `pnpm build`. Results are JSON on stdout; validation, conflict, and database failures go to stderr and return a non-zero status. The default database is `.dolt/` under the current project directory; set `DOLT_DATA_DIR` to use another location.
+The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package also exposes the `project-wiki` executable. It uses the embedded database at `.dolt/` under the current working directory, or `DOLT_DATA_DIR` when set. No `DATABASE_URL`, database service, or port is read or opened.
 
 ## Commands
 
-| Command | Input | Result |
+| Command | Arguments | Behavior |
 | --- | --- | --- |
-| `setup` | Current Git repository | Initializes embedded Dolt and applies SQL migrations |
-| `list [text]` | Optional substring query | Active pages, ordered by quadrant and ID |
-| `get <page-id>` | Stable page ID | Active page with active sections |
-| `history <page-id>` | Stable page ID | Page and section edit records in time order |
-| `create-page '<json>'` | `id`, `title`, `quadrant`, `body` | New page at revision 1 |
-| `update-page '<json>'` | `id`, `expectedRevision`, changed page fields | Updated page and incremented revision |
-| `delete-page '<json>'` | `id`, `expectedRevision` | Soft-deleted page; history retained |
-| `create-section '<json>'` | `pageId`, `id`, `title`, `body` | New section at revision 1 |
-| `update-section '<json>'` | `pageId`, `id`, `expectedRevision`, changed fields | Updated section and incremented revisions |
-| `delete-section '<json>'` | `pageId`, `id`, `expectedRevision` | Soft-deleted section; history retained |
-| `sync export <dir>` | Wiki directory | Deterministic Markdown projection |
-| `sync import <dir>` | Wiki directory | Imports non-conflicting files, returns changed IDs |
+| `setup` | none | Initialize `source_explainer` if absent and apply unapplied migrations. Safe to rerun. |
+| `list` | `[search text]` | Active pages ordered by quadrant and ID; optional trimmed substring over ID/title/body. |
+| `get` | `<page-id>` | Active page and active sections ordered by section creation time; prints `null` if the page is absent/deleted. |
+| `history` | `<page-id>` | All page and section edit rows ordered by timestamp then ID, including soft-deleted content history. |
+| `create-page` | `'<json>'` | Create a page at revision 1 and its create-history entry atomically. |
+| `update-page` | `'<json>'` | Update title/quadrant/body at an expected revision and append history. |
+| `delete-page` | `'<json>'` | Soft-delete the page at an expected revision and retain its history. |
+| `create-section` | `'<json>'` | Create a page-scoped section at revision 1; increment the parent page revision. |
+| `update-section` | `'<json>'` | Update a section at its expected revision; increment section and page revisions. |
+| `delete-section` | `'<json>'` | Soft-delete a section at its expected revision; increment section and page revisions. |
+| `sync export` | `<directory>` | Write active pages/sections as Markdown; do not remove obsolete files. |
+| `sync import` | `<directory>` | Import new or revision-matching content; return changed page/section IDs. |
 
-## Validation and metadata
+Examples:
 
-Quadrants: `tutorial`, `how_to`, `reference`, `explanation`. IDs are 1–191 characters: start with an alphanumeric, followed by alphanumerics, `.`, `_`, or `-`. Titles are trimmed, non-empty, and at most 255 characters. Markdown bodies are limited to 1,000,000 characters.
+```sh
+pnpm wiki setup
+pnpm wiki list "embedded"
+pnpm wiki get first-steps
+pnpm wiki history first-steps
+pnpm wiki create-page '{"id":"release-notes","title":"Release notes","quadrant":"reference","body":"Version 1."}'
+pnpm wiki update-page '{"id":"release-notes","expectedRevision":1,"body":"Version 1.1."}'
+pnpm wiki delete-page '{"id":"release-notes","expectedRevision":2}'
+pnpm wiki create-section '{"pageId":"first-steps","id":"verify","title":"Verify setup","body":"Run the test suite."}'
+pnpm wiki update-section '{"pageId":"first-steps","id":"verify","expectedRevision":1,"body":"Run pnpm test."}'
+pnpm wiki delete-section '{"pageId":"first-steps","id":"verify","expectedRevision":2}'
+pnpm wiki sync export ./wiki
+pnpm wiki sync import ./wiki
+```
 
-`actor` (≤191 characters) and `message` (≤1,000 characters) are optional on mutations. Page and section updates/deletes require a positive integer `expectedRevision`. Invalid input fails before a write. `WikiConflictError` denotes stale revisions; `WikiNotFoundError` denotes absent or deleted targets. See `src/wiki.ts` for the Zod schemas and the package's exported API.
+JSON is one shell argument. The examples use POSIX single-quote syntax; in shells with different quoting rules, pass equivalent JSON. `pnpm db:migrate` is an alias for setup/migration application, not a Prisma network migration command. See [Schema migrations](../how_to/schema-migrations.md).
+
+## Input, output, and failures
+
+Mutation payloads are JSON objects. Required and optional fields, limits, returns, and errors are documented in the [API reference](api-reference.md). Updates/deletes require a positive integer `expectedRevision`. The CLI writes pretty JSON to stdout for non-undefined results; setup is silent on success. Errors go to stderr and set a nonzero exit status. A duplicate ID is a database constraint error, not `WikiConflictError`.
+
+The implementation validates IDs as 1–191 characters matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`, trims titles to 1–255 non-whitespace characters, limits Markdown bodies to 1,000,000 characters, and caps optional actor/message strings at 191/1,000 characters. See the [quadrant and identifier reference](quadrant-and-ids.md).
 
 ## Quality commands
 
-Build on the target host with Go, pkg-config, and ICU installed, then run `pnpm wiki setup`, `pnpm lint`, `pnpm lint:md`, and `pnpm test`. Integration tests use an isolated temporary embedded Dolt database and do not require a running SQL server or `DATABASE_URL`.
+```sh
+pnpm exec prisma validate
+pnpm lint
+pnpm lint:md
+pnpm build
+pnpm test
+```
+
+The integration tests create a temporary embedded Dolt database; they do not need a server or the repository's `.dolt/` data. Build prerequisites are Go, pkg-config, and ICU; see [Contribute and test](../how_to/contribute-and-test.md).

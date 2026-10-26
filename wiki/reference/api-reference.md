@@ -1,0 +1,63 @@
+---
+id: "api-reference"
+title: "TypeScript API reference"
+revision: 1
+trailingNewlines: 0
+quadrant: reference
+---
+
+# TypeScript API reference
+
+The package root (`source-explainer`) exports `createPrismaClient`, `Wiki`, `WikiMarkdownSync`, all input schemas, and the `WikiConflictError`/`WikiNotFoundError` classes. Generated Prisma model types are available from the generated client but are not re-exported by the package root.
+
+## Client lifecycle
+
+```ts
+import { createPrismaClient, Wiki } from "source-explainer";
+
+const db = createPrismaClient(); // DOLT_DATA_DIR or <cwd>/.dolt
+try {
+  const wiki = new Wiki(db);
+  console.log(await wiki.searchPages());
+} finally {
+  await db.$disconnect();
+}
+```
+
+`createPrismaClient(dataDirectory?)` takes a filesystem directory, not a connection string. It defaults to `process.env.DOLT_DATA_DIR` or `.dolt` under the current working directory. Run `pnpm wiki setup`/`pnpm db:migrate` before the first query. The Dolt database within the directory is fixed as `source_explainer`. Each client owns one helper process; do not have separate clients/processes concurrently open the same data directory.
+
+## `Wiki` reads
+
+- `queryPage(id)` validates the ID and returns an active page with active sections ordered by creation time, or `null`. Deleted pages and sections are omitted.
+- `searchPages(query = "")` trims the query and returns active pages ordered by quadrant and then ID. A nonempty query is a substring search over ID, title, or body. Sections are not included.
+- `history(pageId)` validates the page ID and returns all associated `Edit` rows ordered by creation time and then edit ID. It works for soft-deleted pages.
+
+## `Wiki` mutations
+
+| Method | Required fields | Result |
+| --- | --- | --- |
+| `createPage(input)` | `id`, `title`, `quadrant`, `body` | Created Prisma `Page`, revision 1. |
+| `updatePage(input)` | `id`, `expectedRevision`, at least one of `title`, `quadrant`, `body` | Updated `Page`, revision incremented. |
+| `deletePage(input)` | `id`, `expectedRevision` | `{ id, revision }`; soft delete and revision increment. |
+| `createSection(input)` | `pageId`, `id`, `title`, `body` | Created Prisma `Section`, revision 1; parent page revision increments. |
+| `updateSection(input)` | `pageId`, `id`, `expectedRevision`, at least one of `title`, `body` | Updated `Section`; section and parent revisions increment. |
+| `deleteSection(input)` | `pageId`, `id`, `expectedRevision` | `{ id, revision }`; section soft-deleted and both revisions increment. |
+
+All mutation payloads may include `actor` and `message`. The resulting `Edit` row captures the operation and a content snapshot in the same Prisma transaction. For section edits, the parent page title/quadrant and section title/body are recorded. Page and section deletes preserve content in the edit snapshot.
+
+## Validation and errors
+
+The exported Zod schemas are also usable directly with `.parse` or `.safeParse`:
+
+- IDs: 1–191 ASCII characters; start with a letter/digit, then letters, digits, `.`, `_`, or `-`.
+- Titles: trimmed, 1–255 characters.
+- Bodies: up to 1,000,000 characters; an empty body is allowed.
+- Revisions: positive integer. `expectedRevision` is mandatory on updates and deletes.
+- Actor: optional, maximum 191 characters. Message: optional, maximum 1,000.
+- Quadrant: `tutorial`, `how_to`, `reference`, or `explanation`.
+
+Invalid input raises a Zod validation error before starting a write transaction. `WikiNotFoundError` means the page/section is absent or soft-deleted. `WikiConflictError` means an expected revision no longer matches. Duplicate IDs and other database failures remain Prisma/adapter errors; they are not rewritten as wiki conflicts.
+
+## `WikiMarkdownSync`
+
+Construct `new WikiMarkdownSync(wiki, rootDirectory)`. `export()` writes active pages and sections to stable Markdown paths; `import()` applies changed files and returns their page/section IDs. Export does not prune files, and import is sequential rather than all-or-nothing. See [Markdown sync](../explanation/markdown-sync.md) for the wire format and conflict details.

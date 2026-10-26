@@ -86,7 +86,7 @@ pnpm wiki sync export ./wiki
 pnpm lint:md
 ```
 
-Import is explicit, validates paths/frontmatter, and routes changes through normal mutation/history operations. New page/section files create items; edited files update only when their recorded revision matches the database revision. Divergent stale content fails with a conflict. Resolve by comparing Markdown with `get`/`history`, choosing the desired content, and updating the file's revision through a fresh export before reapplying. To delete an item, use the CLI/API's explicit delete operation; removing a file is not deletion. Export does not remove obsolete projection files, preserving local data for review.
+Import is explicit, validates paths/frontmatter, and routes changes through normal mutation/history operations. New page/section files create items; edited files update only when their recorded revision matches the database revision. Divergent stale content fails with a conflict. Import processes files sequentially, not as one all-or-nothing operation, so earlier files may already have been applied when a later file fails. Resolve by comparing Markdown with `get`/`history`, choosing the desired content, and exporting the current revision before reapplying. To delete an item, use the CLI/API's explicit delete operation; removing a file is not deletion. Export does not remove obsolete projection files, preserving local data for review.
 
 ## Quality checks
 

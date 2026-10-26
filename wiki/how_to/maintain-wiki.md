@@ -1,42 +1,52 @@
 ---
 id: "maintain-wiki"
 title: "Maintain pages, sections, and Markdown"
-revision: 2
+revision: 4
 trailingNewlines: 0
 quadrant: how_to
 ---
 
 # Maintain pages, sections, and Markdown
 
-Use the `project-wiki` CLI (`pnpm wiki ...`) or the TypeScript `Wiki` API to maintain content. All input is checked with Zod.
+Use the CLI (`pnpm wiki ...`) or the TypeScript `Wiki` API. Both route mutations through Zod validation, Prisma transactions, optimistic revision checks, and the edit-history table. Treat the revision returned by each read as a concurrency token; never guess or silently retry a stale write.
 
-## Update a page safely
+## Page workflow
 
-First retrieve the current revision with `pnpm wiki get <page-id>`. Include that value as `expectedRevision` in every update or delete. If another agent has changed the page, the operation raises a conflict; retrieve the latest page and reconcile rather than retrying blindly.
-
-```sh
-pnpm wiki update-page '{"id":"first-steps","expectedRevision":1,"body":"Revised Markdown body.","actor":"agent","message":"Clarify setup"}'
-```
-
-## Edit sections
-
-Sections have stable IDs independent of their titles. Create, update, or delete them with JSON input; section update/delete also requires its section revision. Section mutations increment the containing page revision.
+Read the page and record its current revision:
 
 ```sh
-pnpm wiki create-section '{"pageId":"first-steps","id":"next-steps","title":"Next steps","body":"Read the reference page."}'
-pnpm wiki update-section '{"pageId":"first-steps","id":"next-steps","expectedRevision":1,"body":"Run the quality checks."}'
+pnpm wiki get first-steps
 ```
 
-## Sync with files
+Pass that exact revision to an update or delete. Page updates may change title, quadrant, or body, and must change at least one of those fields. A successful page update increments its revision once and records a snapshot in `Edit`.
 
-Export writes pages to `<wiki-dir>/<quadrant>/<page-id>.md` and section files below the matching page-ID directory. Import is explicit and records changes through normal history operations. The importer validates paths and frontmatter, and rejects divergent stale revisions.
+```sh
+pnpm wiki update-page '{"id":"first-steps","expectedRevision":4,"body":"Updated Markdown body.","actor":"agent","message":"Clarify setup"}'
+pnpm wiki history first-steps
+```
+
+Delete is a soft delete: it sets `deletedAt`, increments the page revision, and records the old page content. The page disappears from list/get, but its history remains. Existing section and edit rows are not physically removed.
+
+## Section workflow
+
+Sections use stable IDs scoped to a page. Create with `pageId`, `id`, `title`, and `body`; update/delete with the section's own `expectedRevision`. Each successful section mutation also increments the parent page revision. See [Create and revise a section](../tutorial/first-steps/create-a-section.md) for a complete example.
+
+## Markdown workflow
+
+Export the database projection before editing files, then import explicitly and export again to refresh revision frontmatter:
 
 ```sh
 pnpm wiki sync export ./wiki
-# edit the Markdown file
+# edit a page or section .md file
 pnpm wiki sync import ./wiki
 pnpm wiki sync export ./wiki
 pnpm lint:md
 ```
 
-Missing files do not mean deletion and export does not remove untracked or obsolete files. Delete pages/sections through the CLI/API. To resolve a sync conflict, compare the file with `pnpm wiki get` and `pnpm wiki history`, choose the intended content, export the current revision, then reapply the chosen edit.
+The page is `<root>/<quadrant>/<page-id>.md`; its sections are in `<root>/<quadrant>/<page-id>/<section-id>.md`. Missing files never mean deletion, and export does not remove obsolete or untracked files. Use the CLI/API to delete content. Import walks files sequentially: if a later file conflicts, earlier files in the same import may already have been applied. Review the returned changed IDs and export after resolving any conflict.
+
+For stale edits, preserve the local version, compare it with `pnpm wiki get` and `pnpm wiki history`, choose or merge the desired content, export the current database revision, then reapply. Do not edit frontmatter revisions by hand to bypass the check; see [Resolve conflicts](resolve-conflicts.md).
+
+## API lifecycle
+
+Create one client for a data directory, construct `Wiki`, and always disconnect in `finally`. Do not concurrently open the same Dolt directory from separate Prisma clients or processes. See the complete [TypeScript API reference](../reference/api-reference.md).

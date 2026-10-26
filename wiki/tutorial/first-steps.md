@@ -1,18 +1,32 @@
 ---
 id: "first-steps"
 title: "Build and use the project wiki"
-revision: 4
+revision: 6
 trailingNewlines: 0
 quadrant: tutorial
 ---
 
 # Build and use the project wiki
 
-Welcome to the source-explainer wiki. This walkthrough builds the TypeScript tool with an embedded Dolt Go engine, initializes this repository's local database, creates a page, and exports the wiki as Markdown.
+This guide takes a clean checkout from installation through the first embedded-Dolt query. The project is primarily TypeScript: Prisma provides the ORM and MySQL query dialect, while a small Go helper hosts Dolt's embedded engine. No Dolt server, TCP port, or `DATABASE_URL` is used.
+
+## Prerequisites
+
+- Node.js 24 and pnpm 12.15.0 (the repository pins pnpm in `package.json`).
+- Go 1.26.5 or newer, `pkg-config`, and ICU development headers/libraries. The helper uses cgo and links to the host ICU runtime.
+- A supported native build host: Linux or macOS on amd64 or arm64. Build on the same platform that will run the package.
+
+On Ubuntu or Debian, install the native build prerequisites with:
+
+```sh
+sudo apt-get install libicu-dev pkg-config
+```
+
+On macOS, install ICU and pkg-config with Homebrew. If ICU is keg-only, set `PKG_CONFIG_PATH` to its `lib/pkgconfig` directory. The build fails early if Go or ICU cannot be found.
 
 ## Build and initialize
 
-Building requires Node.js 24, pnpm, Go 1.26.5+, pkg-config, and ICU development headers/libraries. On Ubuntu or Debian, install ICU and pkg-config with `sudo apt-get install libicu-dev pkg-config`. The runtime host also needs compatible ICU libraries.
+From the repository root:
 
 ```sh
 pnpm install
@@ -20,31 +34,36 @@ pnpm build
 pnpm wiki setup
 ```
 
-The build compiles a native Go helper for the current host. Setup initializes `.dolt/` and applies the versioned SQL migrations. No Dolt SQL server, TCP listener, or `DATABASE_URL` is required.
+`pnpm build` compiles `embedded/main.go` into a host-specific helper under the ignored `vendor/embedded-dolt/` directory, generates the Prisma client, then compiles TypeScript. Setup creates the Dolt database under `.dolt/` and applies the checked-in migrations. It is safe to rerun after migrations are added.
 
-## Explore the wiki
+The database path defaults to `.dolt/` in the current working directory. Set `DOLT_DATA_DIR` to use another data directory. The database itself is named `source_explainer` inside that root. Keep the data directory: it contains the wiki and should not be removed for routine builds or tests.
 
-List pages and inspect a page with its current revision and sections:
+## First checks
 
 ```sh
 pnpm wiki list
 pnpm wiki get first-steps
+pnpm wiki history first-steps
 ```
 
-Create and update content with the CLI. Updates require the current revision, which prevents silent overwrites when multiple agents edit the same page.
+`list` prints active pages; `get` includes active sections; `history` includes prior edits even when an item is soft-deleted. Commands print JSON to stdout and return a non-zero exit status for errors.
+
+## Create content
 
 ```sh
 pnpm wiki create-page '{"id":"my-first-page","title":"My first page","quadrant":"tutorial","body":"Hello, wiki!","actor":"agent"}'
-pnpm wiki update-page '{"id":"my-first-page","expectedRevision":1,"body":"Hello from revision two.","actor":"agent"}'
+pnpm wiki create-section '{"pageId":"my-first-page","id":"setup","title":"Setup","body":"Install the prerequisites."}'
 ```
 
-Every successful mutation is recorded in the edit history. Database files live in ignored `.dolt/`; set `DOLT_DATA_DIR` to change their location. Use one Prisma client per data directory at a time.
+Every successful content mutation also records an edit-history row in the same Prisma transaction. Updates and deletes require the current revision; see [Maintain the wiki](../how_to/maintain-wiki.md) before editing shared pages.
 
-## Export the wiki
+## Export the documentation
+
+The database is canonical; the tracked `wiki/` directory is a Markdown projection:
 
 ```sh
 pnpm wiki sync export ./wiki
 pnpm lint:md
 ```
 
-The generated Markdown is a readable projection of database state, not the database itself. See the how-to page before importing edits or resolving conflicts.
+See [Markdown synchronization](../explanation/markdown-sync.md) for file layout, safe import behavior, conflicts, and its non-atomic batch boundary. For a complete tour, start at [Project overview](../explanation/project-overview.md).

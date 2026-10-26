@@ -1,0 +1,44 @@
+---
+id: "repository-map"
+title: "Repository and module map"
+revision: 1
+trailingNewlines: 0
+quadrant: reference
+---
+
+# Repository and module map
+
+The main data path runs from TypeScript callers through Prisma to the Go helper. This map identifies the source of truth for each behavior.
+
+## Source tree
+
+| Path | Responsibility |
+| --- | --- |
+| `src/index.ts` | Package exports: client factory, `Wiki`, sync class, schemas, and typed wiki errors. |
+| `src/client.ts` | `createPrismaClient(dataDirectory?)`; chooses `.dolt`/`DOLT_DATA_DIR` and injects the adapter. |
+| `src/wiki.ts` | Zod input schemas, CRUD/query/history behavior, revisions, soft deletes, and atomic `Edit` writes. |
+| `src/embedded.ts` | Custom Prisma SQL adapter; launches the helper, frames stdin/stdout requests, and converts values/types. |
+| `src/dolt.ts` | Resolves the platform helper and performs database initialization/migrations. |
+| `src/cli.ts` | CLI parsing, dispatch, JSON output, error exit status, and Prisma disconnect. |
+| `src/sync.ts` | Markdown export/import, frontmatter, atomic file writes, and optimistic conflict handling. |
+| `embedded/main.go` | Go helper modes (`version`, `init`, `migrate`, `serve`), embedded driver, migrations, SQL protocol. |
+| `embedded/go.mod`, `embedded/go.sum` | Pin the Dolt embedded Go driver and engine dependencies. |
+| `prisma/schema.prisma` | Prisma model and enum source; generated client output is ignored. |
+| `prisma/migrations/` | Versioned SQL applied by the Go helper. |
+| `scripts/build-embedded-dolt.sh` | Native Go/cgo helper build with host ICU and platform checks. |
+
+## Tests and quality configuration
+
+- `tests/wiki.schema.test.ts`: input limits and allowed quadrants.
+- `tests/wiki.test.ts`: mutation behavior using mocked Prisma transactions.
+- `tests/wiki.integration.test.ts`: fresh temporary Dolt DB, migrations, rollback, history, and persistence across helper restart.
+- `tests/sync.test.ts`: Markdown round trip and stale-file conflicts.
+- `tests/dolt.test.ts`: host helper resolution/version.
+- `biome.json`, `tsconfig.json`, `vitest.config.ts`: lint, strict TS, and test configuration.
+- `.github/workflows/quality.yml`: Ubuntu CI installs Go/ICU, validates Prisma, runs linters, builds, and tests.
+
+## Generated and local state
+
+`src/generated/prisma/`, `dist/`, `vendor/embedded-dolt/`, `.dolt/`, and `.env` are ignored local/build state. `pnpm build` creates the native helper, generates Prisma Client, and compiles `dist/`. The package includes compiled JS/declarations, the helper built on that host, Prisma schema, and migration SQL. Do not commit `.dolt/` data or generated helper binaries.
+
+`DOLT_DATA_DIR` optionally changes the data root; the contained database name is fixed to `source_explainer`. `DATABASE_URL` is not used. `prisma.config.ts` has a placeholder MySQL URL for schema-only Prisma CLI tooling, not a live connection. See [Schema migrations](../how_to/schema-migrations.md).

@@ -1,32 +1,41 @@
 ---
 id: "design-and-storage"
 title: "Design and storage model"
-revision: 4
+revision: 6
 trailingNewlines: 0
 quadrant: explanation
 ---
 
 # Design and storage model
 
-This project provides agents a local, queryable, revision-aware source of project knowledge. Its architecture deliberately separates canonical content from a readable filesystem view.
+The project is a local, queryable, revision-aware knowledge base for agents and developers. TypeScript owns the application API, Zod owns input validation, Prisma owns ORM query generation, and a Go child process embeds Dolt as the storage engine. The data directory is canonical; `wiki/` is a reviewable Markdown projection.
 
-## Boundaries
+## Why these layers
 
-- TypeScript exposes the `Wiki` API and CLI. Zod validates every external mutation payload.
-- Prisma ORM 7 uses the MySQL provider through a custom adapter to a Go helper using Dolt's embedded driver. SQL and values travel over the helper's private stdin/stdout pipe; no SQL server or TCP listener is started. The build host needs Go 1.26.5+, pkg-config, and ICU development files; the runtime host needs compatible ICU libraries. `.dolt/source_explainer` is the repository-local database.
-- Prisma schema changes use versioned SQL migrations generated from `prisma/schema.prisma` and applied by the embedded helper. Prisma's SQL migration CLI cannot connect to the private embedded transport.
-- Markdown files are an explicit import/export projection. They are not the authoritative database, and missing files never imply a delete.
+- **TypeScript library and CLI:** public language/API for project consumers; no HTTP service or daemon is needed.
+- **Prisma 7 with the MySQL provider:** existing model schema, generated types, relational operations, and transactions remain in TypeScript.
+- **Custom adapter and Go helper:** Prisma's network-oriented MySQL adapter cannot call an in-process Go engine directly. The adapter sends SQL and typed parameters to a helper over private stdin/stdout; the helper calls Dolt's embedded `database/sql` driver. This is a local process boundary, not a SQL server or TCP listener.
+- **Dolt:** durable relational data with Dolt storage/version-control capabilities. Application edit rows are the per-mutation audit trail; writes do not automatically create Dolt commits.
+- **Markdown files:** deterministic, human-editable export/import view. They are not a second database and missing files are not deletes.
 
-## Revisions and history
+## Revision and history invariants
 
-Pages and sections have stable IDs and independent revisions. Section mutations also increment their parent page revision. Each successful create/update/delete is committed in the same Prisma transaction as an immutable `Edit` row that captures the target, operation, revision, content snapshot, optional actor/message, and timestamp. Deletes are soft deletes so history remains queryable. Revision checks make concurrent edits fail visibly instead of silently losing content.
+A page has its own monotonically increasing revision. Sections have independent revisions scoped by `(pageId, id)`. Every section mutation also increments its parent page revision, so page consumers can notice any section-level change. Every successful create/update/soft-delete and its `Edit` snapshot are in one Prisma transaction. An expected revision is checked in the same transaction as the update; stale updates fail instead of overwriting a concurrent change.
 
-Dolt also provides database-level version-control capabilities, but the current tool relies on application edit rows for per-operation history; it does not automatically create a Dolt commit for every wiki mutation. This keeps the feature's audit trail in the same transaction as content writes.
+Page/section deletion sets `deletedAt`; it does not erase rows. Reads omit soft-deleted items, while `history(pageId)` retains their edit snapshots. A page delete does not individually soft-delete its section rows. Physical deletion is not the API's delete operation and is constrained by the foreign keys.
+
+## Local runtime and migrations
+
+The data root defaults to `.dolt/`; the Dolt database inside it is `source_explainer`. One Prisma client owns one helper process. Do not open the same data directory from multiple processes concurrently. The helper disables Dolt telemetry. Go's embedded driver uses ICU through cgo, so building requires Go 1.26.5+, pkg-config, and ICU development files; runtime needs compatible ICU shared libraries.
+
+`prisma/schema.prisma` is the model source. SQL migration files are generated with Prisma's schema-diff tooling and applied by the helper, which tracks migration names in `_WikiMigration`. Prisma's normal SQL migration service cannot connect through this private adapter. Existing migration/baseline caveats are documented in [Schema migrations](../how_to/schema-migrations.md).
 
 ## Disk projection
 
-Export writes stable quadrant/page paths with frontmatter for IDs and revisions, using temporary files and atomic rename. Sections live in a directory named for their page. Import validates Markdown metadata and uses normal CRUD operations, so accepted changes have the same validation, concurrency checks, and history as CLI/API edits. Conflicting revisions require a human/agent to reconcile explicitly.
+Exports use stable quadrant/page paths, frontmatter IDs/revisions, temporary files, and rename. Imports validate and apply each file through normal mutations. Import is sequential, not atomic across the entire directory: a conflict in a later file can occur after earlier files have been applied. Missing files never imply deletion, and export does not prune obsolete projections. See [Markdown sync](markdown-sync.md).
 
-## Operational boundary
+## Further reading
 
-Build the helper on the host platform with Go and ICU installed, then run `pnpm wiki setup` to initialize `.dolt/` and apply migrations. The runtime owns one helper process per Prisma client; use one client per data directory at a time. Integration tests create an isolated temporary Dolt database and need no external service.
+- [Embedded runtime architecture](embedded-runtime.md) explains the adapter/helper protocol and process constraints.
+- [Data model](../reference/data-model.md) lists tables, fields, relationships, and indexes.
+- [Why keep two history layers?](design-and-storage/why-two-history-layers.md) distinguishes edit history from Dolt commits.

@@ -22,7 +22,7 @@
 
 - The configured wiki directory is a managed projection, not the database of record. Use stable paths by quadrant and page slug, with a small metadata frontmatter block for IDs/revision.
 - Export is deterministic and writes via temporary files followed by rename. Do not erase untracked files.
-- Import is explicit. Parse and validate all candidate files before applying; reject stale/ambiguous edits rather than silently choosing a winner. Deletion is represented explicitly (tombstone/manifest), never inferred merely from a missing file. Record imported changes through the same edit-history path.
+- Import is explicit and processes files sequentially through normal mutations. It rejects divergent stale edits rather than silently choosing a winner, but is not atomic across the whole directory: earlier files may already be applied when a later file fails. Missing files never imply deletion; use the explicit delete operation. Imported changes use the same edit-history path.
 - Initial milestone supports export and explicit import; continuous watch mode and automatic conflict merging are out of scope.
 
 ## Verification / risk
