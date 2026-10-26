@@ -10,6 +10,10 @@ quadrant: reference
 
 The main data path runs from TypeScript callers through Prisma to the Go helper. This map identifies the source of truth for each behavior.
 
+## Documentation ownership
+
+The tracked Markdown under `wiki/` is the canonical home for project documentation. Pages in `docs/` are navigation indexes only; edit the linked wiki pages instead of maintaining duplicate explanations. A fresh local database is seeded from `wiki/` with `pnpm wiki sync import ./wiki`.
+
 ## Source tree
 
 | Path | Responsibility |

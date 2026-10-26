@@ -50,7 +50,7 @@ JSON is one shell argument. The examples use POSIX single-quote syntax; in shell
 
 Mutation payloads are JSON objects. Required and optional fields, limits, returns, and errors are documented in the [API reference](api-reference.md). Updates/deletes require a positive integer `expectedRevision`. The CLI writes pretty JSON to stdout for non-undefined results; setup is silent on success. Errors go to stderr and set a nonzero exit status. A duplicate ID is a database constraint error, not `WikiConflictError`.
 
-The implementation validates IDs as 1–191 characters matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`, trims titles to 1–255 non-whitespace characters, limits Markdown bodies to 1,000,000 characters, and caps optional actor/message strings at 191/1,000 characters. See the [quadrant and identifier reference](quadrant-and-ids.md).
+The implementation validates IDs as 1–191 characters matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`, trims titles to 1–255 non-whitespace characters, limits Markdown bodies to 1,000,000 characters, and caps optional actor/message strings at 191/1,000 characters. See the [quadrant and identifier reference](cli-reference/quadrant-and-ids.md).
 
 ## Quality commands
 
