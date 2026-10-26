@@ -49,7 +49,7 @@ pnpm test
 
 ## What CI exercises
 
-`.github/workflows/quality.yml` runs on Ubuntu, installs Go and ICU development files, validates Prisma, runs Biome and Markdown lint, builds the native helper/client, and runs Vitest. Integration coverage includes fresh database setup, migration re-entry, transaction rollback, page/section history, and persistence after a helper restart. It does not use the developer's `.dolt/` or an external database server.
+`.github/workflows/quality.yml` runs on Ubuntu, installs Go and ICU development files, validates Prisma, runs Biome and Markdown lint, builds the native helper/client, and runs Vitest. Integration coverage includes fresh database setup, migration re-entry, transaction rollback, page/section history, persistence after a helper restart, and importing the tracked wiki into a fresh database before exporting and comparing the Markdown projection. The test also checks that local wiki links resolve. It does not use the developer's `.dolt/` or an external database server.
 
 ## Package contents
 

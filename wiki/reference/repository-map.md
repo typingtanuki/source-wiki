@@ -35,7 +35,7 @@ The tracked Markdown under `wiki/` is the canonical home for project documentati
 
 - `tests/wiki.schema.test.ts`: input limits and allowed quadrants.
 - `tests/wiki.test.ts`: mutation behavior using mocked Prisma transactions.
-- `tests/wiki.integration.test.ts`: fresh temporary Dolt DB, migrations, rollback, history, and persistence across helper restart.
+- `tests/wiki.integration.test.ts`: fresh temporary Dolt DB, migrations, rollback, history, persistence across helper restart, and tracked-wiki import/export round trip with local-link checks.
 - `tests/sync.test.ts`: Markdown round trip and stale-file conflicts.
 - `tests/dolt.test.ts`: host helper resolution/version.
 - `biome.json`, `tsconfig.json`, `vitest.config.ts`: lint, strict TS, and test configuration.

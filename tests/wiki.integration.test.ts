@@ -1,10 +1,11 @@
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { join, posix, relative, resolve, sep } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient } from "../src/client.js";
 import { setupLocalDolt } from "../src/dolt.js";
+import { WikiMarkdownSync } from "../src/sync.js";
 import { Wiki } from "../src/wiki.js";
 
 const projectDirectory = await mkdtemp(join(tmpdir(), "source-explainer-"));
@@ -12,6 +13,36 @@ const dataDirectory = join(projectDirectory, ".dolt");
 let db: ReturnType<typeof createPrismaClient> | undefined;
 let wiki: Wiki;
 const pageId = `integration-${randomUUID()}`;
+
+async function markdownFiles(root: string) {
+  const files = new Map<string, string>();
+  async function visit(directory: string) {
+    for (const entry of await readdir(directory, { withFileTypes: true })) {
+      const file = join(directory, entry.name);
+      if (entry.isDirectory()) await visit(file);
+      else if (entry.isFile() && entry.name.endsWith(".md"))
+        files.set(
+          relative(root, file).split(sep).join("/"),
+          await readFile(file, "utf8"),
+        );
+    }
+  }
+  await visit(root);
+  return files;
+}
+
+function expectLocalMarkdownLinksResolve(files: Map<string, string>) {
+  for (const [file, markdown] of files) {
+    for (const match of markdown.matchAll(/\[[^\]]+\]\(([^)]+)\)/g)) {
+      const target = match[1]?.split(/\s+/)[0]?.replace(/^<|>$/g, "");
+      if (!target || /^(?:[a-z][a-z\d+.-]*:|#|\/\/)/i.test(target)) continue;
+      const path = decodeURIComponent(target.split(/[?#]/, 1)[0] ?? "");
+      if (!path) continue;
+      const linkedFile = posix.normalize(posix.join(posix.dirname(file), path));
+      expect(files.has(linkedFile), `${file}: ${target}`).toBe(true);
+    }
+  }
+}
 
 describe("embedded Dolt/Prisma integration", () => {
   beforeAll(async () => {
@@ -33,6 +64,32 @@ describe("embedded Dolt/Prisma integration", () => {
       }
     } finally {
       await rm(projectDirectory, { recursive: true, force: true });
+    }
+  });
+
+  it("imports and round-trips tracked documentation in a fresh database", async () => {
+    const client = db;
+    if (!client) throw new Error("integration database was not initialized");
+    const trackedRoot = resolve(process.cwd(), "wiki");
+    const trackedFiles = await markdownFiles(trackedRoot);
+    expectLocalMarkdownLinksResolve(trackedFiles);
+
+    const sync = new WikiMarkdownSync(wiki, trackedRoot);
+    expect(await sync.import()).toHaveLength(trackedFiles.size);
+    expect(await wiki.queryPage("first-steps")).not.toBeNull();
+
+    const exportRoot = join(projectDirectory, "wiki-export");
+    await new WikiMarkdownSync(wiki, exportRoot).export();
+    const exportedFiles = await markdownFiles(exportRoot);
+    expect([...exportedFiles.keys()].sort()).toEqual(
+      [...trackedFiles.keys()].sort(),
+    );
+    for (const [file, markdown] of trackedFiles) {
+      expect(
+        exportedFiles
+          .get(file)
+          ?.replace(/^revision: \d+$/m, "revision: <local>"),
+      ).toBe(markdown.replace(/^revision: \d+$/m, "revision: <local>"));
     }
   });
 
