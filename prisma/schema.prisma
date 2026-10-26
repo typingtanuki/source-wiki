@@ -6,3 +6,71 @@ generator client {
 datasource db {
   provider = "mysql"
 }
+
+enum Quadrant {
+  tutorial
+  how_to
+  reference
+  explanation
+}
+
+enum EditOperation {
+  create
+  update
+  delete
+}
+
+enum EditTarget {
+  page
+  section
+}
+
+model Page {
+  id        String       @id @db.VarChar(191)
+  title     String      @db.VarChar(255)
+  quadrant  Quadrant
+  body      String      @db.LongText
+  revision  Int         @default(1)
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+  deletedAt DateTime?
+  sections  Section[]
+  edits     Edit[]
+
+  @@index([quadrant, deletedAt])
+}
+
+model Section {
+  id        String   @db.VarChar(191)
+  pageId    String   @db.VarChar(191)
+  title     String   @db.VarChar(255)
+  body      String   @db.LongText
+  revision  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  deletedAt DateTime?
+  page      Page     @relation(fields: [pageId], references: [id])
+
+  @@id([pageId, id])
+  @@index([pageId, deletedAt])
+}
+
+model Edit {
+  id          String        @id @db.VarChar(191)
+  pageId      String        @db.VarChar(191)
+  targetId    String        @db.VarChar(191)
+  target      EditTarget
+  operation   EditOperation
+  revision    Int
+  title       String        @db.VarChar(255)
+  quadrant    Quadrant
+  body        String?       @db.LongText
+  sectionTitle String?      @db.VarChar(255)
+  actor       String?       @db.VarChar(191)
+  message     String?       @db.VarChar(1000)
+  createdAt   DateTime      @default(now())
+  page        Page          @relation(fields: [pageId], references: [id])
+
+  @@index([pageId, createdAt])
+  @@index([target, targetId, createdAt])
+}

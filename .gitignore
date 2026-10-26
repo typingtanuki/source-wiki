@@ -2,6 +2,7 @@
 # Beads / Dolt files (added by bd init)
 .dolt/
 node_modules/
+src/generated/
 dist/
 .env
 *.db
