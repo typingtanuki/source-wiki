@@ -54,4 +54,4 @@ Page edits store the page body. Section edits store the section body/title plus 
 
 ## Migration bookkeeping
 
-The Go helper owns `_WikiMigration`, a small table of applied migration directory names and timestamps; it is not a Prisma model. On a new database, setup applies migration SQL in lexicographic directory order. On the original pre-migration local database, setup recognizes the three legacy tables and baselines the initial migration instead of recreating them. This legacy shortcut checks table names, not every column; details and recovery guidance are in [Schema migrations](../how_to/schema-migrations.md).
+The Go helper owns `_WikiMigration`, a small table of applied migration directory names and timestamps; it is not a Prisma model. On a new database, setup applies migration SQL in lexicographic directory order. On the original pre-migration local database, setup checks all required columns in the legacy `Page`, `Section`, and `Edit` tables before baselining the initial migration instead of recreating them. See [Schema migrations](../how_to/schema-migrations.md) for failure and recovery guidance.

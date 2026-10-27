@@ -152,20 +152,41 @@ func migrate(ctx context.Context, db *sql.DB, dir string) error {
 }
 
 func legacySchemaExists(ctx context.Context, db *sql.DB) bool {
-	rows, err := db.QueryContext(ctx, "SELECT TABLE_NAME FROM information_schema.tables WHERE TABLE_SCHEMA = DATABASE()")
+	rows, err := db.QueryContext(ctx, "SELECT TABLE_NAME, COLUMN_NAME FROM information_schema.columns WHERE TABLE_SCHEMA = DATABASE()")
 	if err != nil {
 		return false
 	}
 	defer rows.Close()
-	found := make(map[string]bool)
+	found := map[string]map[string]bool{
+		"Page":    {},
+		"Section": {},
+		"Edit":    {},
+	}
 	for rows.Next() {
-		var name string
-		if rows.Scan(&name) != nil {
+		var table, column string
+		if rows.Scan(&table, &column) != nil {
 			return false
 		}
-		found[name] = true
+		if columns, ok := found[table]; ok {
+			columns[column] = true
+		}
 	}
-	return found["Page"] && found["Section"] && found["Edit"]
+	if rows.Err() != nil {
+		return false
+	}
+	required := map[string][]string{
+		"Page":    {"id", "title", "quadrant", "body", "revision", "createdAt", "updatedAt", "deletedAt"},
+		"Section": {"id", "pageId", "title", "body", "revision", "createdAt", "updatedAt", "deletedAt"},
+		"Edit":    {"id", "pageId", "targetId", "target", "operation", "revision", "title", "quadrant", "body", "sectionTitle", "actor", "message", "createdAt"},
+	}
+	for table, columns := range required {
+		for _, column := range columns {
+			if !found[table][column] {
+				return false
+			}
+		}
+	}
+	return true
 }
 
 func serve(e *engine) {

@@ -44,7 +44,7 @@ The migration SQL must be compatible with Dolt's MySQL-compatible engine. Add or
 1. `init` creates `.dolt/` and the `source_explainer` database if absent.
 2. `migrate` creates `_WikiMigration`, reads migration directories in lexicographic order, applies each unknown `migration.sql`, then records its directory name.
 
-On the original local database, which predates `_WikiMigration`, the helper recognizes `Page`, `Section`, and `Edit` and marks the initial migration as the baseline instead of replaying its CREATE statements. This shortcut checks table names only, not full columns/indexes. If any of those tables are absent or the old schema was manually altered, inspect/backup the data before setup rather than assuming an automatic repair.
+On the original local database, which predates `_WikiMigration`, the helper recognizes `Page`, `Section`, and `Edit` and marks the initial migration as the baseline instead of replaying its CREATE statements. Before baselining, it verifies the required columns in all three tables. An incomplete legacy schema is not marked as migrated; the initial migration is attempted and setup fails rather than recording an unusable schema. Back up and inspect the data before repairing an incompatible legacy database.
 
 ## Failure and recovery
 
