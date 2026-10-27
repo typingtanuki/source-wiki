@@ -92,7 +92,21 @@ export class WikiConflictError extends Error {
 }
 
 export class Wiki {
-  constructor(private readonly db: PrismaClient) {}
+  constructor(
+    private readonly db: PrismaClient,
+    private readonly transactionScoped = false,
+  ) {}
+
+  private runTransaction<T>(
+    callback: (tx: PrismaClient) => Promise<T>,
+  ): Promise<T> {
+    if (this.transactionScoped) return callback(this.db);
+    return this.db.$transaction((tx) => callback(tx as PrismaClient));
+  }
+
+  async transaction<T>(callback: (wiki: Wiki) => Promise<T>) {
+    return this.runTransaction((tx) => callback(new Wiki(tx, true)));
+  }
 
   async queryPage(id: string) {
     const { id: pageId } = pageIdSchema.parse({ id });
@@ -126,7 +140,7 @@ export class Wiki {
   async createPage(input: unknown) {
     const data = createPageSchema.parse(input);
     const { actor, message } = data;
-    return this.db.$transaction(async (tx) => {
+    return this.runTransaction(async (tx) => {
       const page = await tx.page.create({
         data: {
           id: data.id,
@@ -157,7 +171,7 @@ export class Wiki {
   async updatePage(input: unknown) {
     const data = updatePageSchema.parse(input);
     const { actor, message } = data;
-    return this.db.$transaction(async (tx) => {
+    return this.runTransaction(async (tx) => {
       const old = await tx.page.findFirst({
         where: { id: data.id, deletedAt: null },
       });
@@ -198,7 +212,7 @@ export class Wiki {
 
   async deletePage(input: unknown) {
     const data = deletePageSchema.parse(input);
-    return this.db.$transaction(async (tx) => {
+    return this.runTransaction(async (tx) => {
       const page = await tx.page.findFirst({
         where: { id: data.id, deletedAt: null },
       });
@@ -234,7 +248,7 @@ export class Wiki {
 
   async createSection(input: unknown) {
     const data = createSectionSchema.parse(input);
-    return this.db.$transaction(async (tx) => {
+    return this.runTransaction(async (tx) => {
       const page = await tx.page.findFirst({
         where: { id: data.pageId, deletedAt: null },
       });
@@ -273,7 +287,7 @@ export class Wiki {
 
   async updateSection(input: unknown) {
     const data = updateSectionSchema.parse(input);
-    return this.db.$transaction(async (tx) => {
+    return this.runTransaction(async (tx) => {
       const page = await tx.page.findFirst({
         where: { id: data.pageId, deletedAt: null },
       });
@@ -326,7 +340,7 @@ export class Wiki {
 
   async deleteSection(input: unknown) {
     const data = deleteSectionSchema.parse(input);
-    return this.db.$transaction(async (tx) => {
+    return this.runTransaction(async (tx) => {
       const page = await tx.page.findFirst({
         where: { id: data.pageId, deletedAt: null },
       });

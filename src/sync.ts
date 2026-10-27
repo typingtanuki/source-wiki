@@ -201,8 +201,9 @@ export class WikiMarkdownSync {
       }
     }
 
+    return this.wiki.transaction(async (wiki) => {
     for (const { quadrant, data, sections } of pages) {
-      const page = await this.wiki.queryPage(data.id);
+      const page = await wiki.queryPage(data.id);
       const pageChanged =
         page &&
         (page.title !== data.title ||
@@ -215,7 +216,7 @@ export class WikiMarkdownSync {
           !page?.sections.some((section) => section.id === sectionData.id),
       );
       const history =
-        !page || missingSections.length ? await this.wiki.history(data.id) : [];
+        !page || missingSections.length ? await wiki.history(data.id) : [];
       if (!page && history.length) throw new WikiNotFoundError(data.id);
       for (const { data: sectionData } of sections) {
         const current = page?.sections.find(
@@ -244,11 +245,11 @@ export class WikiMarkdownSync {
 
     const changed: string[] = [];
     for (const { quadrant, file, data, sections } of pages) {
-      const page = await this.wiki.queryPage(data.id);
+      const page = await wiki.queryPage(data.id);
       if (!page) {
-        if ((await this.wiki.history(data.id)).length)
+        if ((await wiki.history(data.id)).length)
           throw new WikiNotFoundError(data.id);
-        await this.wiki.createPage({
+        await wiki.createPage({
           id: data.id,
           title: data.title,
           quadrant,
@@ -268,7 +269,7 @@ export class WikiMarkdownSync {
         page.quadrant !== quadrant ||
         page.body !== data.body
       ) {
-        await this.wiki.updatePage({
+        await wiki.updatePage({
           id: page.id,
           expectedRevision: page.revision,
           title: data.title,
@@ -279,13 +280,13 @@ export class WikiMarkdownSync {
         changed.push(page.id);
       }
       for (const { file: sectionFile, data: sectionData } of sections) {
-        const currentPage = await this.wiki.queryPage(data.id);
+        const currentPage = await wiki.queryPage(data.id);
         if (!currentPage) throw new WikiNotFoundError(data.id);
         const current = currentPage.sections.find(
           (section) => section.id === sectionData.id,
         );
         if (!current) {
-          await this.wiki.createSection({
+          await wiki.createSection({
             pageId: data.id,
             id: sectionData.id,
             title: sectionData.title,
@@ -303,7 +304,7 @@ export class WikiMarkdownSync {
           current.title !== sectionData.title ||
           current.body !== sectionData.body
         ) {
-          await this.wiki.updateSection({
+          await wiki.updateSection({
             pageId: data.id,
             id: current.id,
             expectedRevision: current.revision,
@@ -315,6 +316,7 @@ export class WikiMarkdownSync {
         }
       }
     }
-    return changed;
+      return changed;
+    });
   }
 }

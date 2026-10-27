@@ -27,7 +27,7 @@ Page frontmatter contains JSON-quoted `id` and `title`, page `revision`, `traili
 
 ## Import
 
-`import()` reads the four known quadrant directories in stable order, parses every recognized page and section file, validates frontmatter, paths, IDs, and mutation inputs, then checks all known revision conflicts before writing. If preflight succeeds, it applies the prepared changes sequentially. For each item:
+`import()` reads the four known quadrant directories in stable order, parses every recognized page and section file, validates frontmatter, paths, IDs, and mutation inputs, then performs conflict preflight and all writes inside one database transaction. For each item:
 
 - Missing database item: create it through `Wiki`, with a normal edit-history row.
 - Matching revision and changed content: update using the current revision, recording history.
@@ -38,6 +38,6 @@ It returns IDs of changed pages and sections. A file deletion is ignored; use th
 
 ## Failure and recovery boundary
 
-Import is not transactional across the entire directory. Preflight prevents malformed files and already-stale content from causing earlier files to be applied, but a database/write failure or concurrent change during the sequential apply phase can still leave partial changes; a rejected call does not return its accumulated IDs. After such a failure, query/history and export to inspect current state before continuing.
+The preflight and writes share one transaction. A rejected import, including a database/write failure or concurrent revision conflict during apply, rolls back every page and section mutation in that import. After failure, no imported changes are applied; query/history and export remain useful when diagnosing external database changes. Each mutation still records its normal edit-history row in the same transaction.
 
 To resolve a conflict, copy the local edit, inspect `pnpm wiki get` and `pnpm wiki history`, choose/merge content, export the latest revision, reapply the merged body, then import. Do not change frontmatter revisions to suppress conflict checks. Missing files never represent deletion, and export intentionally avoids destructive cleanup. See [Conflict recovery](../how_to/maintain-wiki/resolve-conflicts.md).

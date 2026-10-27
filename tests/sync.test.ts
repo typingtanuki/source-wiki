@@ -1,4 +1,4 @@
-import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -32,6 +32,15 @@ function fakeWiki(current = { ...page }) {
       current = { ...current, ...data, revision: current.revision + 1 };
       return current;
     },
+    transaction: async (callback: (wiki: Wiki) => Promise<unknown>) => {
+      const before = { ...current, sections: [...current.sections] };
+      try {
+        return await callback(api as unknown as Wiki);
+      } catch (error) {
+        current = before;
+        throw error;
+      }
+    },
   };
   return { api, sync: new WikiMarkdownSync(api as unknown as Wiki, "") };
 }
@@ -54,6 +63,25 @@ describe("Markdown sync", () => {
     expect((await api.queryPage())?.body).toBe("Use the tool.");
   });
 
+  it("rolls back earlier mutations when a later write fails", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));
+    const { api } = fakeWiki();
+    const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
+    await mkdir(path.join(root, "tutorial"), { recursive: true });
+    await writeFile(
+      path.join(root, "tutorial", "getting-started.md"),
+      '---\nid: "getting-started"\ntitle: "Getting started"\nrevision: 1\nquadrant: tutorial\n---\n\nImported change.',
+    );
+    const updatePage = api.updatePage;
+    api.updatePage = async (data) => {
+      await updatePage(data);
+      throw new Error("write failed");
+    };
+
+    await expect(sync.import()).rejects.toThrow("write failed");
+    expect((await api.queryPage())?.body).toBe(page.body);
+  });
+
   it("preflights later conflicts before applying earlier file updates", async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));
     const currentPages = new Map([
@@ -65,6 +93,8 @@ describe("Markdown sync", () => {
       queryPage: async (id: string) => currentPages.get(id) ?? null,
       history: async () => [],
       updatePage: async (data: { id: string }) => updates.push(data.id),
+      transaction: async (callback: (wiki: Wiki) => Promise<unknown>) =>
+        callback(api as unknown as Wiki),
     };
     const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
     const directory = path.join(root, "tutorial");
