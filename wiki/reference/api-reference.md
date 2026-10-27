@@ -50,7 +50,7 @@ All mutation payloads may include `actor` and `message`. The resulting `Edit` ro
 The exported Zod schemas are also usable directly with `.parse` or `.safeParse`:
 
 - IDs: 1–191 ASCII characters; start with a letter/digit, then letters, digits, `.`, `_`, or `-`.
-- Titles: trimmed, 1–255 characters.
+- Titles: trimmed, 1–255 characters with no CR or LF line breaks.
 - Bodies: up to 1,000,000 characters; an empty body is allowed.
 - Revisions: positive integer. `expectedRevision` is mandatory on updates and deletes.
 - Actor: optional, maximum 191 characters. Message: optional, maximum 1,000.

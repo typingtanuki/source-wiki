@@ -45,6 +45,27 @@ describe("wiki input validation", () => {
     ).toBe(false);
   });
 
+  it("rejects multiline page and section titles", () => {
+    for (const title of ["line one\nline two", "line one\rline two"]) {
+      expect(
+        createPageSchema.safeParse({
+          id: "guide",
+          title,
+          quadrant: "tutorial",
+          body: "body",
+        }).success,
+      ).toBe(false);
+      expect(
+        createSectionSchema.safeParse({
+          pageId: "guide",
+          id: "intro",
+          title,
+          body: "body",
+        }).success,
+      ).toBe(false);
+    }
+  });
+
   it("requires an expected revision and at least one update field", () => {
     expect(
       updatePageSchema.safeParse({ id: "guide", expectedRevision: 1 }).success,

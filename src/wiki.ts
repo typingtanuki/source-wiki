@@ -13,7 +13,12 @@ const idSchema = z
   .min(1)
   .max(191)
   .regex(/^[a-zA-Z0-9][a-zA-Z0-9._-]*$/);
-const titleSchema = z.string().trim().min(1).max(255);
+const titleSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(255)
+  .refine((title) => !/[\r\n]/.test(title), "Title must be a single line");
 const bodySchema = z.string().max(1_000_000);
 const revisionSchema = z.number().int().positive();
 const metadataFields = {
