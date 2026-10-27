@@ -30,7 +30,7 @@ try {
 
 - `queryPage(id)` validates the ID and returns an active page with active sections ordered by creation time, or `null`. Deleted pages and sections are omitted.
 - `searchPages(query = "")` trims the query and returns active pages ordered by quadrant and then ID. A nonempty query is a substring search over ID, title, or body. Sections are not included.
-- `history(pageId)` validates the page ID and returns all associated `Edit` rows ordered by creation time and then edit ID. It works for soft-deleted pages.
+- `history(pageId)` validates the page ID and returns all associated `Edit` rows ordered by creation time, then edit ID. The ID tie-break is deterministic but does not imply chronological order for edits with equal timestamps. It works for soft-deleted pages.
 
 ## `Wiki` mutations
 
@@ -60,4 +60,4 @@ Invalid input raises a Zod validation error before starting a write transaction.
 
 ## `WikiMarkdownSync`
 
-Construct `new WikiMarkdownSync(wiki, rootDirectory)`. `export()` writes active pages and sections to stable Markdown paths; `import()` validates all files and known revision conflicts before applying changes and returns changed page/section IDs on success. The application phase is sequential, not transactional across the directory; a write failure or concurrent change can leave partial changes. Export does not prune files. See [Markdown sync](../explanation/markdown-sync.md) for the wire format and conflict details.
+Construct `new WikiMarkdownSync(wiki, rootDirectory)`. `export()` writes active pages and sections to stable Markdown paths; `import()` validates all files and known revision conflicts before applying changes in one database transaction, then returns changed page/section IDs on success. Export does not prune files. See [Markdown sync](../explanation/markdown-sync.md) for the wire format and conflict details.

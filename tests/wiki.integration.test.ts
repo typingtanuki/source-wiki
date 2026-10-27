@@ -149,6 +149,11 @@ describe("embedded Dolt/Prisma integration", () => {
         ["update", "section"],
       ],
     );
+    await client.$executeRaw`UPDATE Edit SET createdAt = ${new Date("2026-01-01T00:00:00.000Z")} WHERE pageId = ${pageId}`;
+    const tiedHistory = await wiki.history(pageId);
+    expect(tiedHistory.map(({ id }) => id)).toEqual(
+      tiedHistory.map(({ id }) => id).sort(),
+    );
 
     await db?.$disconnect();
     db = createPrismaClient(dataDirectory);
