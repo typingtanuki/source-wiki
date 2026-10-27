@@ -202,120 +202,120 @@ export class WikiMarkdownSync {
     }
 
     return this.wiki.transaction(async (wiki) => {
-    for (const { quadrant, data, sections } of pages) {
-      const page = await wiki.queryPage(data.id);
-      const pageChanged =
-        page &&
-        (page.title !== data.title ||
-          page.quadrant !== quadrant ||
-          page.body !== data.body);
-      if (page && page.revision !== data.revision && pageChanged)
-        throw new WikiConflictError(data.id);
-      const missingSections = sections.filter(
-        ({ data: sectionData }) =>
-          !page?.sections.some((section) => section.id === sectionData.id),
-      );
-      const history =
-        !page || missingSections.length ? await wiki.history(data.id) : [];
-      if (!page && history.length) throw new WikiNotFoundError(data.id);
-      for (const { data: sectionData } of sections) {
-        const current = page?.sections.find(
-          (section) => section.id === sectionData.id,
+      for (const { quadrant, data, sections } of pages) {
+        const page = await wiki.queryPage(data.id);
+        const pageChanged =
+          page &&
+          (page.title !== data.title ||
+            page.quadrant !== quadrant ||
+            page.body !== data.body);
+        if (page && page.revision !== data.revision && pageChanged)
+          throw new WikiConflictError(data.id);
+        const missingSections = sections.filter(
+          ({ data: sectionData }) =>
+            !page?.sections.some((section) => section.id === sectionData.id),
         );
-        const sectionChanged =
-          current &&
-          (current.title !== sectionData.title ||
-            current.body !== sectionData.body);
-        if (
-          current &&
-          current.revision !== sectionData.revision &&
-          sectionChanged
-        )
-          throw new WikiConflictError(`${data.id}/${sectionData.id}`);
-        if (
-          !current &&
-          history.some(
-            (edit) =>
-              edit.target === "section" && edit.targetId === sectionData.id,
+        const history =
+          !page || missingSections.length ? await wiki.history(data.id) : [];
+        if (!page && history.length) throw new WikiNotFoundError(data.id);
+        for (const { data: sectionData } of sections) {
+          const current = page?.sections.find(
+            (section) => section.id === sectionData.id,
+          );
+          const sectionChanged =
+            current &&
+            (current.title !== sectionData.title ||
+              current.body !== sectionData.body);
+          if (
+            current &&
+            current.revision !== sectionData.revision &&
+            sectionChanged
           )
-        )
-          throw new WikiNotFoundError(`${data.id}/${sectionData.id}`);
+            throw new WikiConflictError(`${data.id}/${sectionData.id}`);
+          if (
+            !current &&
+            history.some(
+              (edit) =>
+                edit.target === "section" && edit.targetId === sectionData.id,
+            )
+          )
+            throw new WikiNotFoundError(`${data.id}/${sectionData.id}`);
+        }
       }
-    }
 
-    const changed: string[] = [];
-    for (const { quadrant, file, data, sections } of pages) {
-      const page = await wiki.queryPage(data.id);
-      if (!page) {
-        if ((await wiki.history(data.id)).length)
-          throw new WikiNotFoundError(data.id);
-        await wiki.createPage({
-          id: data.id,
-          title: data.title,
-          quadrant,
-          body: data.body,
-          message: `Imported from ${file}`,
-        });
-        changed.push(data.id);
-      } else if (page.revision !== data.revision) {
-        if (
+      const changed: string[] = [];
+      for (const { quadrant, file, data, sections } of pages) {
+        const page = await wiki.queryPage(data.id);
+        if (!page) {
+          if ((await wiki.history(data.id)).length)
+            throw new WikiNotFoundError(data.id);
+          await wiki.createPage({
+            id: data.id,
+            title: data.title,
+            quadrant,
+            body: data.body,
+            message: `Imported from ${file}`,
+          });
+          changed.push(data.id);
+        } else if (page.revision !== data.revision) {
+          if (
+            page.title !== data.title ||
+            page.quadrant !== quadrant ||
+            page.body !== data.body
+          )
+            throw new WikiConflictError(data.id);
+        } else if (
           page.title !== data.title ||
           page.quadrant !== quadrant ||
           page.body !== data.body
-        )
-          throw new WikiConflictError(data.id);
-      } else if (
-        page.title !== data.title ||
-        page.quadrant !== quadrant ||
-        page.body !== data.body
-      ) {
-        await wiki.updatePage({
-          id: page.id,
-          expectedRevision: page.revision,
-          title: data.title,
-          quadrant,
-          body: data.body,
-          message: `Imported from ${file}`,
-        });
-        changed.push(page.id);
-      }
-      for (const { file: sectionFile, data: sectionData } of sections) {
-        const currentPage = await wiki.queryPage(data.id);
-        if (!currentPage) throw new WikiNotFoundError(data.id);
-        const current = currentPage.sections.find(
-          (section) => section.id === sectionData.id,
-        );
-        if (!current) {
-          await wiki.createSection({
-            pageId: data.id,
-            id: sectionData.id,
-            title: sectionData.title,
-            body: sectionData.body,
-            message: `Imported from ${sectionFile}`,
+        ) {
+          await wiki.updatePage({
+            id: page.id,
+            expectedRevision: page.revision,
+            title: data.title,
+            quadrant,
+            body: data.body,
+            message: `Imported from ${file}`,
           });
-          changed.push(`${data.id}/${sectionData.id}`);
-        } else if (current.revision !== sectionData.revision) {
-          if (
+          changed.push(page.id);
+        }
+        for (const { file: sectionFile, data: sectionData } of sections) {
+          const currentPage = await wiki.queryPage(data.id);
+          if (!currentPage) throw new WikiNotFoundError(data.id);
+          const current = currentPage.sections.find(
+            (section) => section.id === sectionData.id,
+          );
+          if (!current) {
+            await wiki.createSection({
+              pageId: data.id,
+              id: sectionData.id,
+              title: sectionData.title,
+              body: sectionData.body,
+              message: `Imported from ${sectionFile}`,
+            });
+            changed.push(`${data.id}/${sectionData.id}`);
+          } else if (current.revision !== sectionData.revision) {
+            if (
+              current.title !== sectionData.title ||
+              current.body !== sectionData.body
+            )
+              throw new WikiConflictError(`${data.id}/${sectionData.id}`);
+          } else if (
             current.title !== sectionData.title ||
             current.body !== sectionData.body
-          )
-            throw new WikiConflictError(`${data.id}/${sectionData.id}`);
-        } else if (
-          current.title !== sectionData.title ||
-          current.body !== sectionData.body
-        ) {
-          await wiki.updateSection({
-            pageId: data.id,
-            id: current.id,
-            expectedRevision: current.revision,
-            title: sectionData.title,
-            body: sectionData.body,
-            message: `Imported from ${sectionFile}`,
-          });
-          changed.push(`${data.id}/${sectionData.id}`);
+          ) {
+            await wiki.updateSection({
+              pageId: data.id,
+              id: current.id,
+              expectedRevision: current.revision,
+              title: sectionData.title,
+              body: sectionData.body,
+              message: `Imported from ${sectionFile}`,
+            });
+            changed.push(`${data.id}/${sectionData.id}`);
+          }
         }
       }
-    }
       return changed;
     });
   }
