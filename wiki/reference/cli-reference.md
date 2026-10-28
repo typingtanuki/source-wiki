@@ -40,22 +40,21 @@ pnpm deploy:global
 source-wiki init
 source-wiki prime
 source-wiki prime --json
+source-wiki list
+source-wiki read first-steps
 source-wiki add '{"id":"release-notes","title":"Release notes","quadrant":"reference","body":"Version 1."}'
-source-wiki read release-notes
+source-wiki update-page '{"id":"release-notes","expectedRevision":1,"body":"Version 1.1."}'
 source-wiki delete release-notes
 source-wiki generate
-source-wiki update .
-pnpm wiki list "embedded"
+# edit a file under wiki/<quadrant>/
+source-wiki update
 pnpm wiki history first-steps
-pnpm wiki update-page '{"id":"release-notes","expectedRevision":1,"body":"Version 1.1."}'
 pnpm wiki create-section '{"pageId":"first-steps","id":"verify","title":"Verify setup","body":"Run the test suite."}'
 pnpm wiki update-section '{"pageId":"first-steps","id":"verify","expectedRevision":1,"body":"Run pnpm test."}'
 pnpm wiki delete-section first-steps verify 2
-pnpm wiki sync export ./wiki
-pnpm wiki sync import ./wiki
 ```
 
-`prime` includes complete content for active pages and sections; deleted content remains available through `history` but is not emitted as current context. `generate` exports the current database state to Markdown without importing files or scanning repository source. Use `update` to import edited Markdown before the export step.
+`prime` includes a built-in command guide (including page list/read/add/update/delete and Markdown export/import), Diataxis categories and naming, how-to structure, and Mermaid flowchart C4 conventions before the active page snapshot. `prime --json` includes the same guide in its `guide` field. The snapshot includes complete active page and section content; deleted content remains available through `history` but is not emitted as current context. `generate` exports the current database state to Markdown without importing files or scanning repository source. Use `update` to import edited Markdown and refresh the exported revision metadata.
 
 JSON is one shell argument. The examples use POSIX single-quote syntax; in shells with different quoting rules, pass equivalent JSON. `pnpm db:migrate` is an alias for setup/migration application, not a Prisma network migration command. See [Schema migrations](../how_to/schema-migrations.md).
 

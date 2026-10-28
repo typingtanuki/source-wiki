@@ -1,3 +1,4 @@
+import { primeGuide } from "./prime-guide.js";
 import type { Wiki } from "./wiki.js";
 
 export type PrimeSection = {
@@ -18,6 +19,7 @@ export type PrimePage = {
 
 export type PrimeReport = {
   version: 1;
+  guide: string;
   pages: PrimePage[];
 };
 
@@ -41,23 +43,29 @@ export async function buildPrimeReport(wiki: Wiki): Promise<PrimeReport> {
       })),
     });
   }
-  return { version: 1, pages };
+  return { version: 1, guide: primeGuide, pages };
 }
 
 export function renderPrimeMarkdown(report: PrimeReport): string {
-  if (!report.pages.length)
-    return [
-      "# Source Wiki Context",
-      "",
-      "No active wiki pages are available. Add pages with `source-wiki add` or import Markdown with `source-wiki update`. ",
-    ].join("\n");
-
   const lines = [
     "# Source Wiki Context",
     "",
-    `Complete snapshot of ${report.pages.length} active wiki page(s), including all active section content.`,
+    report.guide,
+    "",
+    "## Active wiki pages",
     "",
   ];
+  if (!report.pages.length) {
+    lines.push(
+      "No active wiki pages are available. Add pages with `source-wiki add` or import Markdown with `source-wiki update`.",
+    );
+    return lines.join("\n").trimEnd();
+  }
+
+  lines.push(
+    `Complete snapshot of ${report.pages.length} active wiki page(s), including all active section content.`,
+    "",
+  );
   for (const page of report.pages) {
     lines.push(
       `## ${inline(page.title)} (${inline(page.id)})`,

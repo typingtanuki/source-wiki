@@ -42,8 +42,38 @@ describe("wiki prime context", () => {
     expect(json).toContain("Run the test suite.");
   });
 
+  it("includes page workflows, Diataxis conventions, and flowchart C4 guidance", async () => {
+    const wiki = {
+      searchPages: async () => [],
+      queryPage: async () => null,
+    } as unknown as Wiki;
+    const report = await buildPrimeReport(wiki);
+    const markdown = renderPrimeMarkdown(report);
+    const json = renderPrimeJson(report);
+
+    for (const guidance of [
+      "source-wiki list [search-text]",
+      "source-wiki read <page-id>",
+      "source-wiki add '<json>'",
+      "source-wiki update-page '<json>'",
+      "source-wiki delete <page-id>",
+      "source-wiki generate",
+      "source-wiki update",
+      "Diataxis",
+      "docs/how-tos/",
+      "How-to structure",
+      "lowercase, hyphen-separated page IDs",
+      "flowchart LR",
+      "Do not use Mermaid's `C4Context`",
+    ]) {
+      expect(markdown).toContain(guidance);
+      expect(json).toContain(guidance);
+    }
+    expect(markdown).toContain("No active wiki pages are available");
+  });
+
   it("reports an empty wiki clearly", () => {
-    expect(renderPrimeMarkdown({ version: 1, pages: [] })).toContain(
+    expect(renderPrimeMarkdown({ version: 1, guide: "", pages: [] })).toContain(
       "No active wiki pages are available",
     );
   });

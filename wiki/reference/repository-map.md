@@ -24,7 +24,8 @@ The tracked Markdown under `wiki/` is the canonical home for project documentati
 | `src/embedded.ts` | Custom Prisma SQL adapter; launches the helper, frames stdin/stdout requests, and converts values/types. |
 | `src/dolt.ts` | Resolves the platform helper and performs database initialization/migrations. |
 | `src/cli.ts` | CLI parsing, page CRUD, init, prime context output, Markdown generation, and database lifecycle. |
-| `src/prime.ts` | Complete active-page/section context report and Markdown/JSON renderers. |
+| `src/prime.ts` | Active page/section context report and Markdown/JSON renderers. |
+| `src/prime-guide.ts` | Built-in page CLI, Markdown workflow, Diataxis, and Mermaid C4 guidance emitted by `prime`. |
 | `src/agent-instructions.ts` | Idempotently adds or updates the managed Source Wiki instructions block in `AGENTS.md`. |
 | `src/sync.ts` | Markdown export/import, frontmatter, atomic file writes, and optimistic conflict handling. |
 | `embedded/main.go` | Go helper modes (`version`, `init`, `migrate`, `serve`), embedded driver, migrations, SQL protocol. |
@@ -39,7 +40,7 @@ The tracked Markdown under `wiki/` is the canonical home for project documentati
 - `tests/wiki.test.ts`: mutation behavior using mocked Prisma transactions.
 - `tests/wiki.integration.test.ts`: fresh temporary Dolt DB, migrations, rollback, history, persistence across helper restart, and tracked-wiki import/export round trip with local-link checks.
 - `tests/sync.test.ts`: Markdown round trip and stale-file conflicts.
-- `tests/prime.test.ts`: complete page/section context output in Markdown and JSON.
+- `tests/prime.test.ts`: page/section context and built-in command/documentation guide in Markdown and JSON.
 - `tests/agent-instructions.test.ts`: managed instructions preservation, idempotence, and invalid-marker rejection.
 - `tests/dolt.test.ts`: host helper resolution/version.
 - `biome.json`, `tsconfig.json`, `vitest.config.ts`: lint, strict TS, and test configuration.
