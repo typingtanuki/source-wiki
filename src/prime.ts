@@ -1,0 +1,93 @@
+import type { Wiki } from "./wiki.js";
+
+export type PrimeSection = {
+  id: string;
+  title: string;
+  revision: number;
+  body: string;
+};
+
+export type PrimePage = {
+  id: string;
+  title: string;
+  quadrant: string;
+  revision: number;
+  body: string;
+  sections: PrimeSection[];
+};
+
+export type PrimeReport = {
+  version: 1;
+  pages: PrimePage[];
+};
+
+export async function buildPrimeReport(wiki: Wiki): Promise<PrimeReport> {
+  const summaries = await wiki.searchPages();
+  const pages: PrimePage[] = [];
+  for (const summary of summaries) {
+    const page = await wiki.queryPage(summary.id);
+    if (!page) continue;
+    pages.push({
+      id: page.id,
+      title: page.title,
+      quadrant: page.quadrant,
+      revision: page.revision,
+      body: page.body,
+      sections: page.sections.map((section) => ({
+        id: section.id,
+        title: section.title,
+        revision: section.revision,
+        body: section.body,
+      })),
+    });
+  }
+  return { version: 1, pages };
+}
+
+export function renderPrimeMarkdown(report: PrimeReport): string {
+  if (!report.pages.length)
+    return [
+      "# Source Wiki Context",
+      "",
+      "No active wiki pages are available. Add pages with `source-wiki add` or import Markdown with `source-wiki update`. ",
+    ].join("\n");
+
+  const lines = [
+    "# Source Wiki Context",
+    "",
+    `Complete snapshot of ${report.pages.length} active wiki page(s), including all active section content.`,
+    "",
+  ];
+  for (const page of report.pages) {
+    lines.push(
+      `## ${inline(page.title)} (${inline(page.id)})`,
+      "",
+      `Quadrant: ${page.quadrant} | Revision: ${page.revision}`,
+      "",
+      page.body,
+      "",
+    );
+    for (const section of page.sections) {
+      lines.push(
+        `### ${inline(section.title)} (${inline(section.id)})`,
+        "",
+        `Revision: ${section.revision}`,
+        "",
+        section.body,
+        "",
+      );
+    }
+  }
+  return lines.join("\n").trimEnd();
+}
+
+export function renderPrimeJson(report: PrimeReport): string {
+  return JSON.stringify(report, null, 2);
+}
+
+function inline(value: string) {
+  return value
+    .replaceAll("\\", "\\\\")
+    .replaceAll("`", "\\`")
+    .replace(/[\r\n]/gu, " ");
+}

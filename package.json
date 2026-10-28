@@ -11,7 +11,7 @@
     }
   },
   "bin": {
-    "project-wiki": "./dist/src/cli.js"
+    "source-wiki": "./dist/src/cli.js"
   },
   "files": [
     "dist/src",
@@ -22,6 +22,7 @@
   "scripts": {
     "build": "bash scripts/build-embedded-dolt.sh && pnpm db:generate && tsc",
     "prepack": "pnpm build",
+    "deploy:global": "pnpm build && pnpm add --global .",
     "test": "vitest run",
     "test:watch": "vitest",
     "lint": "biome check .",

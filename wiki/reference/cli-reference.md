@@ -8,47 +8,60 @@ quadrant: reference
 
 # CLI and input reference
 
-The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package also exposes the `project-wiki` executable. It uses the embedded database at `.dolt/` under the current working directory, or `DOLT_DATA_DIR` when set. No `DATABASE_URL`, database service, or port is read or opened.
+The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package exposes `source-wiki`. Install it locally for testing with `pnpm deploy:global`. Run `source-wiki init` to initialize the current project's local database and add managed agent instructions to `AGENTS.md`. `source-wiki prime` prints all active wiki pages and sections as Markdown or JSON for agent context. `source-wiki generate` exports the database wiki as Markdown; `source-wiki update` imports Markdown edits and then exports the normalized wiki. The database is under `.dolt/` in the project root, or `DOLT_DATA_DIR` when set.
 
 ## Commands
 
 | Command | Arguments | Behavior |
 | --- | --- | --- |
-| `setup` | none | Initialize `source_explainer` if absent and apply unapplied migrations. Safe to rerun. |
+| `init` | `[project-directory]` | Initialize the project's local Dolt database and apply migrations; safely rerunnable. Adds or updates a managed Source Wiki block in `AGENTS.md`. |
+| `prime` | `[--json]` | Requires an initialized database. Print all active pages and sections, including complete Markdown bodies, for agent context. |
+| `generate` | `[output-directory]` | Requires an initialized database. Export active pages and sections as Markdown; defaults to `./wiki/`. Does not scan source files or create wiki content. |
+| `update` | `[directory]` | Import Markdown then export the normalized projection; defaults to `./wiki` and accepts a project root containing `wiki/`. |
+| `setup` | none | Legacy name for database initialization and migration. |
 | `list` | `[search text]` | Active pages ordered by quadrant and ID; optional trimmed substring over ID/title/body. |
-| `get` | `<page-id>` | Active page and active sections ordered by section creation time; prints `null` if the page is absent/deleted. |
+| `read` | `<page-id>` | Print an active page and its active sections; prints `null` if absent/deleted. `get` is a compatibility alias. |
+| `add` | `'<page-json>'` | Create a page at revision 1 and its create-history entry atomically. |
+| `delete` | `<page-id>` | Soft-delete the page using its current revision; retains history. |
 | `history` | `<page-id>` | All page and section edit rows ordered by timestamp then ID, including soft-deleted content history. |
-| `create-page` | `'<json>'` | Create a page at revision 1 and its create-history entry atomically. |
+| `create-page` | `'<json>'` | Compatibility alias for `add`. |
 | `update-page` | `'<json>'` | Update title/quadrant/body at an expected revision and append history. |
 | `delete-page` | `'<json>'` | Soft-delete the page at an expected revision and retain its history. |
 | `create-section` | `'<json>'` | Create a page-scoped section at revision 1; increment the parent page revision. |
 | `update-section` | `'<json>'` | Update a section at its expected revision; increment section and page revisions. |
-| `delete-section` | `'<json>'` | Soft-delete a section at its expected revision; increment section and page revisions. |
+| `delete-section` | `<page-id> <section-id> <expected-revision>` | Soft-delete a section at its expected revision; increment section and page revisions. |
 | `sync export` | `<directory>` | Write active pages/sections as Markdown; do not remove obsolete files. |
 | `sync import` | `<directory>` | Import new or revision-matching content; return changed page/section IDs. |
 
 Examples:
 
 ```sh
-pnpm wiki setup
+pnpm deploy:global
+source-wiki init
+source-wiki prime
+source-wiki prime --json
+source-wiki add '{"id":"release-notes","title":"Release notes","quadrant":"reference","body":"Version 1."}'
+source-wiki read release-notes
+source-wiki delete release-notes
+source-wiki generate
+source-wiki update .
 pnpm wiki list "embedded"
-pnpm wiki get first-steps
 pnpm wiki history first-steps
-pnpm wiki create-page '{"id":"release-notes","title":"Release notes","quadrant":"reference","body":"Version 1."}'
 pnpm wiki update-page '{"id":"release-notes","expectedRevision":1,"body":"Version 1.1."}'
-pnpm wiki delete-page '{"id":"release-notes","expectedRevision":2}'
 pnpm wiki create-section '{"pageId":"first-steps","id":"verify","title":"Verify setup","body":"Run the test suite."}'
 pnpm wiki update-section '{"pageId":"first-steps","id":"verify","expectedRevision":1,"body":"Run pnpm test."}'
-pnpm wiki delete-section '{"pageId":"first-steps","id":"verify","expectedRevision":2}'
+pnpm wiki delete-section first-steps verify 2
 pnpm wiki sync export ./wiki
 pnpm wiki sync import ./wiki
 ```
+
+`prime` includes complete content for active pages and sections; deleted content remains available through `history` but is not emitted as current context. `generate` exports the current database state to Markdown without importing files or scanning repository source. Use `update` to import edited Markdown before the export step.
 
 JSON is one shell argument. The examples use POSIX single-quote syntax; in shells with different quoting rules, pass equivalent JSON. `pnpm db:migrate` is an alias for setup/migration application, not a Prisma network migration command. See [Schema migrations](../how_to/schema-migrations.md).
 
 ## Input, output, and failures
 
-Mutation payloads are JSON objects. Required and optional fields, limits, returns, and errors are documented in the [API reference](api-reference.md). Updates/deletes require a positive integer `expectedRevision`. The CLI writes pretty JSON to stdout for non-undefined results; setup is silent on success. Errors go to stderr and set a nonzero exit status. A duplicate ID is a database constraint error, not `WikiConflictError`.
+Mutation payloads are JSON objects. Required and optional fields, limits, returns, and errors are documented in the [API reference](api-reference.md). Updates/deletes require a positive integer `expectedRevision`. The CLI writes pretty JSON to stdout for non-undefined results; `init` reports the database path, `setup` is silent, and errors go to stderr with a nonzero exit status. A duplicate ID is a database constraint error, not `WikiConflictError`.
 
 The implementation validates IDs as 1–191 characters matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`, trims titles to 1–255 non-whitespace characters without CR/LF, limits Markdown bodies to 1,000,000 characters, and caps optional actor/message strings at 191/1,000 characters. See the [quadrant and identifier reference](cli-reference/quadrant-and-ids.md).
 

@@ -2,6 +2,12 @@
 
 This file provides instructions and context for AI coding agents working on this project.
 
+<!-- BEGIN SOURCE-WIKI MANAGED INSTRUCTIONS -->
+## Source Wiki
+
+Run `source-wiki init` first to initialize the local database. Then run `source-wiki prime` to load the complete active wiki into agent context before answering project questions. Use `source-wiki read <page-id>`, `source-wiki add '<json>'`, and `source-wiki delete <page-id>` to manage pages. Run `source-wiki generate` to export the database wiki as Markdown under `wiki/`; use `source-wiki update` to import Markdown changes.
+<!-- END SOURCE-WIKI MANAGED INSTRUCTIONS -->
+
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
 ## Beads Issue Tracker
 
