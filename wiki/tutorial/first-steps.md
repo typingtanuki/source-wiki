@@ -1,7 +1,7 @@
 ---
 id: "first-steps"
 title: "Build and use the project wiki"
-revision: 6
+revision: 7
 trailingNewlines: 0
 quadrant: tutorial
 ---

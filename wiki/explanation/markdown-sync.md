@@ -1,7 +1,7 @@
 ---
 id: "markdown-sync"
 title: "Markdown projection and synchronization model"
-revision: 1
+revision: 2
 trailingNewlines: 0
 quadrant: explanation
 ---

@@ -1,7 +1,7 @@
 ---
 id: "contribute-and-test"
 title: "Develop, test, and package the project"
-revision: 1
+revision: 2
 trailingNewlines: 0
 quadrant: how_to
 ---

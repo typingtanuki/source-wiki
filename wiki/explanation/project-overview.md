@@ -1,7 +1,7 @@
 ---
 id: "project-overview"
 title: "Source Explainer project overview"
-revision: 1
+revision: 2
 trailingNewlines: 0
 quadrant: explanation
 ---
@@ -38,7 +38,7 @@ The helper is a child process, but it opens Dolt's Go engine directly; it does n
 - [Contribute and test](../how_to/contribute-and-test.md): source layout, development checks, and CI.
 - [Schema migrations](../how_to/schema-migrations.md): change Prisma models and apply SQL migrations.
 - [CLI reference](../reference/cli-reference.md) and [API reference](../reference/api-reference.md): command and TypeScript contracts.
-- [Repository map](../reference/repository-map.md): files, generated artifacts, and dependencies.
+- [Repository map](../reference/repository-map.md): module responsibilities, source organization, and naming conventions.
 - [Storage design](design-and-storage.md), [embedded runtime](embedded-runtime.md), and [Markdown sync model](markdown-sync.md): architectural decisions and boundaries.
 
 ## Core behavior

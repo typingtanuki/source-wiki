@@ -1,7 +1,7 @@
 ---
 id: "maintain-wiki"
 title: "Maintain pages, sections, and Markdown"
-revision: 4
+revision: 6
 trailingNewlines: 0
 quadrant: how_to
 ---

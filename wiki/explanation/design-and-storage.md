@@ -1,7 +1,7 @@
 ---
 id: "design-and-storage"
 title: "Design and storage model"
-revision: 6
+revision: 7
 trailingNewlines: 0
 quadrant: explanation
 ---

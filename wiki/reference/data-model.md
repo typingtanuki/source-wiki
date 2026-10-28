@@ -1,7 +1,7 @@
 ---
 id: "data-model"
 title: "Database schema reference"
-revision: 1
+revision: 2
 trailingNewlines: 0
 quadrant: reference
 ---

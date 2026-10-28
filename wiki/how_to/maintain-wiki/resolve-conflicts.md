@@ -1,7 +1,7 @@
 ---
 id: "resolve-conflicts"
 title: "Resolve stale edits"
-revision: 2
+revision: 3
 trailingNewlines: 0
 ---
 

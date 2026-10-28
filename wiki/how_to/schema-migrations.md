@@ -1,7 +1,7 @@
 ---
 id: "schema-migrations"
 title: "Change and apply database schema migrations"
-revision: 1
+revision: 2
 trailingNewlines: 0
 quadrant: how_to
 ---
