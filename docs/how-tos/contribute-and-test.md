@@ -1,7 +1,7 @@
 ---
 id: "contribute-and-test"
 title: "Develop, test, and package the project"
-revision: 2
+revision: 4
 trailingNewlines: 0
 quadrant: how_to
 ---
@@ -45,11 +45,11 @@ pnpm test
 ```
 
 1. If schema changed, add a versioned migration before applying setup; see [Schema migrations](schema-migrations.md).
-2. For wiki documentation changes, import the Markdown with `pnpm wiki sync import ./wiki`, then export with `pnpm wiki sync export ./wiki` so revisions/frontmatter match the database.
+2. For wiki documentation changes, use `source-wiki` page/section mutations and run `source-wiki generate`. Do not edit generated Markdown directly; use `source-wiki update` only for an explicitly requested external Markdown import.
 
 ## What CI exercises
 
-`.github/workflows/quality.yml` runs on Ubuntu, installs Go and ICU development files, validates Prisma, runs Biome and Markdown lint, builds the native helper/client, and runs Vitest. Integration coverage includes fresh database setup, migration re-entry, transaction rollback, page/section history, persistence after a helper restart, and importing the tracked wiki into a fresh database before exporting and comparing the Markdown projection. The test also checks that local wiki links resolve. It does not use the developer's `.dolt/` or an external database server.
+`.github/workflows/quality.yml` runs on Ubuntu, installs Go and ICU development files, validates Prisma, runs Biome and Markdown lint, builds the native helper/client, and runs Vitest. Integration coverage includes fresh database setup, migration re-entry, transaction rollback, page/section history, persistence after a helper restart, and importing the tracked `docs/` tree into a fresh database before exporting and comparing the Markdown projection. The test also checks that local wiki links resolve. It does not use the developer's `.dolt/` or an external database server.
 
 ## Package contents
 

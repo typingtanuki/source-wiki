@@ -1,7 +1,7 @@
 ---
 id: "repository-map"
 title: "Repository and module map"
-revision: 3
+revision: 4
 trailingNewlines: 0
 quadrant: reference
 ---
@@ -12,7 +12,7 @@ The main data path runs from TypeScript callers through Prisma to the Go helper.
 
 ## Documentation ownership
 
-The tracked Markdown under `wiki/` is the canonical home for project documentation. Pages in `docs/` are navigation indexes only; edit the linked wiki pages instead of maintaining duplicate explanations. A fresh local database is seeded from `wiki/` with `pnpm wiki sync import ./wiki` or `source-wiki update ./wiki`.
+The Dolt database is the content source of truth for Source Wiki pages; `docs/` is the generated, tracked Markdown tree. Agents must author page and section content with `source-wiki` commands and render it with `source-wiki generate`; do not edit generated Markdown directly. Use `source-wiki update` only for an explicit request to import externally edited Markdown.
 
 ## Source structure
 
@@ -22,7 +22,7 @@ The code is grouped by responsibility rather than documented as a per-file inven
 - `embedded/` contains the Go helper that hosts embedded Dolt and its Go tests.
 - `prisma/` contains the data model and versioned SQL migrations.
 - `scripts/` builds the host-specific embedded helper; `tests/` contains Vitest coverage.
-- `wiki/` is the canonical project documentation; `docs/` contains navigation indexes. `.github/workflows/` contains the quality workflow.
+- `docs/` contains the canonical generated documentation, organized into tutorials, how-tos, reference, and explanations. `.github/workflows/` contains the quality workflow.
 
 ## Naming and lint conventions
 
@@ -34,4 +34,4 @@ Biome uses its recommended rules with unused imports/variables and explicit `any
 
 Generated Prisma Client code, build output, native helper binaries, and local Dolt/environment data are ignored. `pnpm build` creates the host helper, generates Prisma Client, and compiles the package. Do not commit generated binaries or local database data.
 
-`DOLT_DATA_DIR` optionally changes the data root; the contained database name is fixed to `source_explainer`. `DATABASE_URL` is not used. `prisma.config.ts` has a placeholder MySQL URL for schema-only Prisma CLI tooling, not a live connection. See [Schema migrations](../how_to/schema-migrations.md).
+`DOLT_DATA_DIR` optionally changes the data root; the contained database name is fixed to `source_explainer`. `DATABASE_URL` is not used. `prisma.config.ts` has a placeholder MySQL URL for schema-only Prisma CLI tooling, not a live connection. See [Schema migrations](../how-tos/schema-migrations.md).

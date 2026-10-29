@@ -51,7 +51,7 @@ describe("Markdown sync", () => {
     const { api } = fakeWiki();
     const exporter = new WikiMarkdownSync(api as unknown as Wiki, root);
     await exporter.export();
-    const file = path.join(root, "tutorial", "getting-started.md");
+    const file = path.join(root, "tutorials", "getting-started.md");
     expect(await readFile(file, "utf8")).toContain("revision: 1\n");
     await writeFile(
       file,
@@ -63,13 +63,41 @@ describe("Markdown sync", () => {
     expect((await api.queryPage())?.body).toBe("Use the tool.");
   });
 
+  it("exports each wiki quadrant under its Diataxis documentation folder", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));
+    const pages = [
+      { ...page, id: "tutorial-page", quadrant: "tutorial" as const },
+      { ...page, id: "how-to-page", quadrant: "how_to" as const },
+      { ...page, id: "reference-page", quadrant: "reference" as const },
+      { ...page, id: "explanation-page", quadrant: "explanation" as const },
+    ];
+    const wiki = {
+      searchPages: async () => pages,
+      queryPage: async (id: string) => pages.find((item) => item.id === id),
+    } as unknown as Wiki;
+
+    await new WikiMarkdownSync(wiki, root).export();
+    for (const [folder, id, quadrant] of [
+      ["tutorials", "tutorial-page", "tutorial"],
+      ["how-tos", "how-to-page", "how_to"],
+      ["reference", "reference-page", "reference"],
+      ["explanations", "explanation-page", "explanation"],
+    ] as const) {
+      const markdown = await readFile(
+        path.join(root, folder, `${id}.md`),
+        "utf8",
+      );
+      expect(markdown).toContain(`quadrant: ${quadrant}`);
+    }
+  });
+
   it("rolls back earlier mutations when a later write fails", async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));
     const { api } = fakeWiki();
     const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
-    await mkdir(path.join(root, "tutorial"), { recursive: true });
+    await mkdir(path.join(root, "tutorials"), { recursive: true });
     await writeFile(
-      path.join(root, "tutorial", "getting-started.md"),
+      path.join(root, "tutorials", "getting-started.md"),
       '---\nid: "getting-started"\ntitle: "Getting started"\nrevision: 1\nquadrant: tutorial\n---\n\nImported change.',
     );
     const updatePage = api.updatePage;
@@ -97,7 +125,7 @@ describe("Markdown sync", () => {
         callback(api as unknown as Wiki),
     };
     const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
-    const directory = path.join(root, "tutorial");
+    const directory = path.join(root, "tutorials");
     await import("node:fs/promises").then(({ mkdir }) =>
       mkdir(directory, { recursive: true }),
     );
@@ -120,7 +148,7 @@ describe("Markdown sync", () => {
     const current = { ...page, revision: 2, body: "New database text." };
     const { api } = fakeWiki(current);
     const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
-    const directory = path.join(root, "tutorial");
+    const directory = path.join(root, "tutorials");
     await import("node:fs/promises").then(({ mkdir }) =>
       mkdir(directory, { recursive: true }),
     );

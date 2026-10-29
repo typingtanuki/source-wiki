@@ -1,7 +1,7 @@
 ---
 id: "maintain-wiki"
 title: "Maintain pages, sections, and Markdown"
-revision: 6
+revision: 13
 trailingNewlines: 0
 quadrant: how_to
 ---
@@ -29,23 +29,22 @@ Delete is a soft delete: it sets `deletedAt`, increments the page revision, and 
 
 ## Section workflow
 
-Sections use stable IDs scoped to a page. Create with `pageId`, `id`, `title`, and `body`; update/delete with the section's own `expectedRevision`. Each successful section mutation also increments the parent page revision. See [Create and revise a section](../tutorial/first-steps/create-a-section.md) for a complete example.
+Sections use stable IDs scoped to a page. Create with `pageId`, `id`, `title`, and `body`; update/delete with the section's own `expectedRevision`. Each successful section mutation also increments the parent page revision. See [Create and revise a section](../tutorials/first-steps/create-a-section.md) for a complete example.
 
 ## Markdown workflow
 
-Export the database projection before editing files, then import explicitly and export again to refresh revision frontmatter:
+For normal authoring, do not edit generated Markdown. Read the current page/section, mutate it through the `source-wiki` CLI, then regenerate the projection:
 
 ```sh
-pnpm wiki sync export ./wiki
-# edit a page or section .md file
-pnpm wiki sync import ./wiki
-pnpm wiki sync export ./wiki
+source-wiki read <page-id>
+source-wiki update-page '<page-json>'
+source-wiki generate
 pnpm lint:md
 ```
 
-The page is `<root>/<quadrant>/<page-id>.md`; its sections are in `<root>/<quadrant>/<page-id>/<section-id>.md`. Missing files never mean deletion, and export does not remove obsolete or untracked files. Use the CLI/API to delete content. Import validates every file and checks known revision conflicts before applying changes sequentially. A database/write failure or concurrent change during application can still leave partial changes; after an error, inspect `get`/`history` and export the current state before continuing.
+The page is `<root>/<category>/<page-id>.md`; its sections are in `<root>/<category>/<page-id>/<section-id>.md`. Missing files never mean deletion, and export does not remove obsolete or untracked files. Use CLI/API deletion operations to remove content. `source-wiki update` validates every file and checks known revision conflicts before applying page/section changes in one database transaction; failures roll back the import. After an error, inspect `source-wiki read`/`source-wiki history` and regenerate from the database before continuing.
 
-For stale edits, preserve the local version, compare it with `pnpm wiki get` and `pnpm wiki history`, choose or merge the desired content, export the current database revision, then reapply. Do not edit frontmatter revisions by hand to bypass the check; see [Resolve conflicts](maintain-wiki/resolve-conflicts.md).
+For stale external content, preserve it separately, compare it with `source-wiki read` and `source-wiki history`, choose or merge the desired content, then apply it with `source-wiki update-page` or `source-wiki update-section` using the latest revision. Run `source-wiki generate` afterward. Do not edit generated Markdown or frontmatter by hand; see [Resolve conflicts](maintain-wiki/resolve-conflicts.md).
 
 ## API lifecycle
 

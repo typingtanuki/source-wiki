@@ -1,7 +1,7 @@
 ---
 id: "data-model"
 title: "Database schema reference"
-revision: 2
+revision: 3
 trailingNewlines: 0
 quadrant: reference
 ---
@@ -50,8 +50,8 @@ The schema indexes `(pageId, deletedAt)`. The FK references `Page(id)`; Prisma's
 
 Each successful mutation stores an immutable-by-API snapshot. Fields include a UUID `id`; page ID; target ID; target kind; operation; resulting target revision; parent page title/quadrant; optional body and section title; optional actor/message; and creation timestamp. The relation to `Page` is restrictive. Indexes are `(pageId, createdAt)` for history and `(target, targetId, createdAt)` for target history.
 
-Page edits store the page body. Section edits store the section body/title plus the parent's page title/quadrant. Deletion entries snapshot the content before it becomes hidden. The database does not automatically write one Dolt commit per edit; see [history layers](../explanation/design-and-storage/why-two-history-layers.md).
+Page edits store the page body. Section edits store the section body/title plus the parent's page title/quadrant. Deletion entries snapshot the content before it becomes hidden. The database does not automatically write one Dolt commit per edit; see [history layers](../explanations/design-and-storage/why-two-history-layers.md).
 
 ## Migration bookkeeping
 
-The Go helper owns `_WikiMigration`, a small table of applied migration directory names and timestamps; it is not a Prisma model. On a new database, setup applies migration SQL in lexicographic directory order. On the original pre-migration local database, setup checks all required columns in the legacy `Page`, `Section`, and `Edit` tables before baselining the initial migration instead of recreating them. See [Schema migrations](../how_to/schema-migrations.md) for failure and recovery guidance.
+The Go helper owns `_WikiMigration`, a small table of applied migration directory names and timestamps; it is not a Prisma model. On a new database, setup applies migration SQL in lexicographic directory order. On the original pre-migration local database, setup checks all required columns in the legacy `Page`, `Section`, and `Edit` tables before baselining the initial migration instead of recreating them. See [Schema migrations](../how-tos/schema-migrations.md) for failure and recovery guidance.

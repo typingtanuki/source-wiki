@@ -1,25 +1,25 @@
 ---
 id: "markdown-sync"
 title: "Markdown projection and synchronization model"
-revision: 2
+revision: 5
 trailingNewlines: 0
 quadrant: explanation
 ---
 
 # Markdown projection and synchronization model
 
-The database is canonical; `WikiMarkdownSync` makes it practical to review and edit content in Git. Synchronization is explicit and revision-aware rather than a filesystem watcher or bidirectional database replacement.
+The database is canonical; `WikiMarkdownSync` renders pages into `docs/` for version control. Normal authoring uses `source-wiki` page/section commands, followed by `source-wiki generate`; import is explicit and revision-aware, not a filesystem watcher or bidirectional database replacement.
 
 ## File layout and representation
 
 For each active page, export writes:
 
 ```text
-<root>/<quadrant>/<page-id>.md
-<root>/<quadrant>/<page-id>/<section-id>.md
+<root>/<category>/<page-id>.md
+<root>/<category>/<page-id>/<section-id>.md
 ```
 
-Page frontmatter contains JSON-quoted `id` and `title`, page `revision`, `trailingNewlines`, and `quadrant`. Section frontmatter has `id`, `title`, its own `revision`, and `trailingNewlines` (no quadrant). An H1 must match the frontmatter title when present. Remaining file text is the Markdown body. The trailing-newline count preserves the body's final newline state across an export/import round trip.
+The category folders are `tutorials`, `how-tos`, `reference`, and `explanations`, mapped from the four stored quadrants. Page frontmatter contains JSON-quoted `id` and `title`, page `revision`, `trailingNewlines`, and `quadrant`. Section frontmatter has `id`, `title`, its own `revision`, and `trailingNewlines` (no quadrant). An H1 must match the frontmatter title when present. Remaining file text is the Markdown body. The trailing-newline count preserves the body's final newline state across an export/import round trip.
 
 ## Export
 
@@ -40,4 +40,4 @@ It returns IDs of changed pages and sections. A file deletion is ignored; use th
 
 The preflight and writes share one transaction. A rejected import, including a database/write failure or concurrent revision conflict during apply, rolls back every page and section mutation in that import. After failure, no imported changes are applied; query/history and export remain useful when diagnosing external database changes. Each mutation still records its normal edit-history row in the same transaction.
 
-To resolve a conflict, copy the local edit, inspect `pnpm wiki get` and `pnpm wiki history`, choose/merge content, export the latest revision, reapply the merged body, then import. Do not change frontmatter revisions to suppress conflict checks. Missing files never represent deletion, and export intentionally avoids destructive cleanup. See [Conflict recovery](../how_to/maintain-wiki/resolve-conflicts.md).
+For an explicit Markdown import conflict, preserve the external content outside generated `docs/`, inspect the current page with `source-wiki read` and `source-wiki history`, then apply the chosen content through `source-wiki update-page` or `source-wiki update-section` using the current revision. Run `source-wiki generate` afterward. Missing files never represent deletion, and export intentionally avoids destructive cleanup. See [Conflict recovery](../how-tos/maintain-wiki/resolve-conflicts.md).

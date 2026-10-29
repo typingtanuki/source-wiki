@@ -89,8 +89,17 @@ describe("wiki prime context", () => {
       "source-wiki add '<json>'",
       "source-wiki update-page '<json>'",
       "source-wiki delete <page-id>",
+      "source-wiki create-section",
+      "source-wiki update-section",
+      "source-wiki delete-section",
       "source-wiki generate",
       "source-wiki update",
+      "only authoring interface for Source Wiki pages and sections rendered under `docs/`",
+      "Never create, edit, rename, or delete those generated Markdown files",
+      "only for initial seeding from existing docs",
+      "default output",
+      "docs/<category>/<page-id>.md",
+      "`tutorial`, `how_to`, `reference`, and `explanation` map to those folders",
       "Diataxis",
       "docs/how-tos/",
       "How-to page structure",
@@ -116,6 +125,7 @@ describe("wiki prime context", () => {
       expect(markdown).toContain(guidance);
       expect(json).toContain(guidance);
     }
+    expect(markdown).not.toContain("wiki/<quadrant>");
     expect(markdown).toContain("No active wiki pages are available");
   });
 

@@ -20,6 +20,9 @@ describe("managed Source Wiki agent instructions", () => {
     const first = await readFile(agentsPath, "utf8");
     expect(first).toContain("Keep local rules.");
     expect(first).toContain("source-wiki prime");
+    expect(first).toContain("render all Source Wiki pages under `docs/`");
+    expect(first).toContain("Never directly create, edit, rename, or delete");
+    expect(first).toContain("only for initial seeding from existing docs");
     await updateAgentInstructions(root);
     const second = await readFile(agentsPath, "utf8");
     expect(second).toBe(first);

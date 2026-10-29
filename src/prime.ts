@@ -57,7 +57,7 @@ export function renderPrimeMarkdown(report: PrimeReport): string {
   ];
   if (!report.pages.length) {
     lines.push(
-      "No active wiki pages are available. Add pages with `source-wiki add` or import Markdown with `source-wiki update`.",
+      "No active wiki pages are available. Add pages through `source-wiki add`; use `source-wiki update` only for initial seeding or explicit imports.",
     );
     return lines.join("\n").trimEnd();
   }

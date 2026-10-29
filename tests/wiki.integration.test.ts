@@ -70,7 +70,7 @@ describe("embedded Dolt/Prisma integration", () => {
   it("imports and round-trips tracked documentation in a fresh database", async () => {
     const client = db;
     if (!client) throw new Error("integration database was not initialized");
-    const trackedRoot = resolve(process.cwd(), "wiki");
+    const trackedRoot = resolve(process.cwd(), "docs");
     const trackedFiles = await markdownFiles(trackedRoot);
     expectLocalMarkdownLinksResolve(trackedFiles);
 
@@ -78,7 +78,7 @@ describe("embedded Dolt/Prisma integration", () => {
     expect(await sync.import()).toHaveLength(trackedFiles.size);
     expect(await wiki.queryPage("first-steps")).not.toBeNull();
 
-    const exportRoot = join(projectDirectory, "wiki-export");
+    const exportRoot = join(projectDirectory, "docs-export");
     await new WikiMarkdownSync(wiki, exportRoot).export();
     const exportedFiles = await markdownFiles(exportRoot);
     expect([...exportedFiles.keys()].sort()).toEqual(

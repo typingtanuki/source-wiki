@@ -1,7 +1,7 @@
 ---
 id: "first-steps"
 title: "Build and use the project wiki"
-revision: 7
+revision: 8
 trailingNewlines: 0
 quadrant: tutorial
 ---
@@ -31,13 +31,13 @@ From the repository root:
 ```sh
 pnpm install
 pnpm build
-pnpm wiki setup
-pnpm wiki sync import ./wiki
+source-wiki init
+source-wiki update
 ```
 
 `pnpm build` compiles `embedded/main.go` into a host-specific helper under the ignored `vendor/embedded-dolt/` directory, generates the Prisma client, then compiles TypeScript. Setup creates the Dolt database under `.dolt/` and applies the checked-in migrations. A clean checkout has no `.dolt/` data, so import the tracked Markdown once to populate the new database. This seeds current content, not another database's edit history. On an existing database, imports use normal revision-conflict rules and do not overwrite divergent content.
 
-The database path defaults to `.dolt/` in the current working directory. Set `DOLT_DATA_DIR` to use another data directory. The database itself is named `source_explainer` inside that root. Keep the data directory: it contains the wiki and should not be removed for routine builds or tests. Before editing Markdown, export the local database projection to refresh revision frontmatter; see [Maintain pages and Markdown](../how_to/maintain-wiki.md).
+The database path defaults to `.dolt/` in the current working directory. Set `DOLT_DATA_DIR` to use another data directory. The database itself is named `source_explainer` inside that root. Keep the data directory: it contains the wiki and should not be removed for routine builds or tests. Use source-wiki page/section commands to author content instead of editing generated Markdown directly; run `source-wiki generate` after mutations; see [Maintain pages and Markdown](../how-tos/maintain-wiki.md).
 
 ## First checks
 
@@ -52,19 +52,19 @@ pnpm wiki history first-steps
 ## Create content
 
 ```sh
-pnpm wiki create-page '{"id":"my-first-page","title":"My first page","quadrant":"tutorial","body":"Hello, wiki!","actor":"agent"}'
+source-wiki add '{"id":"my-first-page","title":"My first page","quadrant":"tutorial","body":"Hello, wiki!","actor":"agent"}'
 pnpm wiki create-section '{"pageId":"my-first-page","id":"setup","title":"Setup","body":"Install the prerequisites."}'
 ```
 
-Every successful content mutation also records an edit-history row in the same Prisma transaction. Updates and deletes require the current revision; see [Maintain the wiki](../how_to/maintain-wiki.md) before editing shared pages.
+Every successful content mutation also records an edit-history row in the same Prisma transaction. Updates and deletes require the current revision; see [Maintain the wiki](../how-tos/maintain-wiki.md) before editing shared pages.
 
 ## Export the documentation
 
-The database is canonical; the tracked `wiki/` directory is a Markdown projection:
+The database is canonical; `docs/` is its generated, tracked Markdown projection. Manage page and section content through `source-wiki` commands, then regenerate:
 
 ```sh
-pnpm wiki sync export ./wiki
+source-wiki generate
 pnpm lint:md
 ```
 
-See [Markdown synchronization](../explanation/markdown-sync.md) for file layout, preflighted imports, conflicts, and the remaining non-transactional apply boundary. For a complete tour, start at [Project overview](../explanation/project-overview.md).
+See [Markdown synchronization](../explanations/markdown-sync.md) for file layout, preflighted imports, conflicts, and the remaining non-transactional apply boundary. For a complete tour, start at [Project overview](../explanations/project-overview.md).

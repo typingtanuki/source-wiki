@@ -27,6 +27,13 @@ const headerSchema = z.object({
 const quadrants = ["tutorial", "how_to", "reference", "explanation"] as const;
 type Quadrant = (typeof quadrants)[number];
 
+const quadrantDirectories: Record<Quadrant, string> = {
+  tutorial: "tutorials",
+  how_to: "how-tos",
+  reference: "reference",
+  explanation: "explanations",
+};
+
 function serialize(
   header: { id: string; title: string; revision: number; quadrant?: Quadrant },
   body: string,
@@ -100,9 +107,17 @@ export class WikiMarkdownSync {
     for (const page of pages) {
       const withSections = await this.wiki.queryPage(page.id);
       if (!withSections) continue;
-      const directory = path.join(this.root, page.quadrant, page.id);
+      const directory = path.join(
+        this.root,
+        quadrantDirectories[page.quadrant],
+        page.id,
+      );
       await atomicWrite(
-        path.join(this.root, page.quadrant, `${page.id}.md`),
+        path.join(
+          this.root,
+          quadrantDirectories[page.quadrant],
+          `${page.id}.md`,
+        ),
         serialize(
           {
             id: page.id,
@@ -140,7 +155,7 @@ export class WikiMarkdownSync {
       }>;
     }> = [];
     for (const quadrant of quadrants) {
-      const directory = path.join(this.root, quadrant);
+      const directory = path.join(this.root, quadrantDirectories[quadrant]);
       let entries: Dirent[];
       try {
         entries = await readdir(directory, { withFileTypes: true });

@@ -8,7 +8,9 @@ const managedBlock = [
   startMarker,
   "## Source Wiki",
   "",
-  "Run `source-wiki init` first to initialize the local database. Then run `source-wiki prime` to load the complete active wiki into agent context before answering project questions. Use `source-wiki read <page-id>`, `source-wiki add '<json>'`, and `source-wiki delete <page-id>` to manage pages. Run `source-wiki generate` to export the database wiki as Markdown under `wiki/`; use `source-wiki update` to import Markdown changes.",
+  "Run `source-wiki init` to initialize the local database, then run `source-wiki prime` before answering project questions. Use `source-wiki list` and `source-wiki read` to inspect pages. Manage page and section content only through `source-wiki add`, `update-page`, `delete`, `create-section`, `update-section`, and `delete-section`; read first and pass the current revision.",
+  "",
+  "Run `source-wiki generate` to render all Source Wiki pages under `docs/` (Diataxis folders: `tutorials/`, `how-tos/`, `reference/`, `explanations/`). Never directly create, edit, rename, or delete generated Markdown files or frontmatter. `source-wiki update [docs-directory]` is only for initial seeding from existing docs or an explicit request to import externally edited Markdown; it is not the normal authoring workflow.",
   endMarker,
 ].join("\n");
 

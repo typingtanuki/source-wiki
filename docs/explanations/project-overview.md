@@ -1,7 +1,7 @@
 ---
 id: "project-overview"
 title: "Source Explainer project overview"
-revision: 3
+revision: 5
 trailingNewlines: 0
 quadrant: explanation
 ---
@@ -36,7 +36,7 @@ flowchart TB
         prisma -->|NDJSON over local stdin and stdout| helper
         helper -->|reads and writes embedded SQL| database
     end
-    markdown["Host project's tracked wiki Markdown<br/>External data store"]:::external
+    markdown["Host project's tracked documentation Markdown<br/>External data store"]:::external
     maintainer -->|uses CLI or package API| cli
     maintainer -->|uses library| api
     wiki -->|imports and exports pages and sections| markdown
@@ -47,10 +47,10 @@ The helper is a child process, but it opens Dolt's Go engine directly; it does n
 
 ## Documentation map
 
-- [Build and use the wiki](../tutorial/first-steps.md): prerequisites, build, first setup, and first commands.
-- [Maintain pages and Markdown](../how_to/maintain-wiki.md): safe edits and synchronization workflow.
-- [Contribute and test](../how_to/contribute-and-test.md): source layout, development checks, and CI.
-- [Schema migrations](../how_to/schema-migrations.md): change Prisma models and apply SQL migrations.
+- [Build and use the wiki](../tutorials/first-steps.md): prerequisites, build, first setup, and first commands.
+- [Maintain pages and Markdown](../how-tos/maintain-wiki.md): safe edits and synchronization workflow.
+- [Contribute and test](../how-tos/contribute-and-test.md): source layout, development checks, and CI.
+- [Schema migrations](../how-tos/schema-migrations.md): change Prisma models and apply SQL migrations.
 - [CLI reference](../reference/cli-reference.md) and [API reference](../reference/api-reference.md): command and TypeScript contracts.
 - [Repository map](../reference/repository-map.md): module responsibilities, source organization, and naming conventions.
 - [Storage design](design-and-storage.md), [embedded runtime](embedded-runtime.md), and [Markdown sync model](markdown-sync.md): architectural decisions and boundaries.
@@ -59,7 +59,7 @@ The helper is a child process, but it opens Dolt's Go engine directly; it does n
 
 The Diátaxis quadrants are `tutorial`, `how_to`, `reference`, and `explanation`. Pages have stable path-safe IDs, titles, Markdown bodies, and revisions. Sections are addressed by page ID plus a stable section ID. All mutations create history records; updates/deletes require the caller's expected revision. Deletes are soft deletes.
 
-The ignored `.dolt/` directory is the default durable database location. The tracked `wiki/` directory is a Markdown projection, not the database of record. Import is explicit; a missing projection file never deletes database content.
+The ignored `.dolt/` directory is the default durable database location. The tracked `docs/` directory is a Markdown projection, not the database of record. Import is explicit; a missing projection file never deletes database content.
 
 ## Scope and known boundaries
 

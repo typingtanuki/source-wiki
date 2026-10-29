@@ -27,7 +27,7 @@
     "test:watch": "vitest",
     "lint": "biome check .",
     "lint:fix": "biome check --write .",
-    "lint:md": "markdownlint-cli2 \"ROADMAP.md\" \"docs/**/*.md\" \"wiki/**/*.md\"",
+    "lint:md": "markdownlint-cli2 \"ROADMAP.md\" \"docs/**/*.md\"",
     "db:generate": "prisma generate",
     "db:migrate": "node dist/src/cli.js setup",
     "wiki": "node dist/src/cli.js"

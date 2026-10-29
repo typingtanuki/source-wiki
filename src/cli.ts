@@ -22,7 +22,7 @@ Commands:
   add '<page-json>'
   delete <page-id>
   generate [output-directory]
-  update [wiki-directory]
+  update [docs-directory]
   update-page '<page-json>'
   create-section '<section-json>'
   update-section '<section-json>'
@@ -102,7 +102,7 @@ async function main(args: string[]) {
   if (command === "generate") {
     if (rest.length > 1)
       throw new Error("generate accepts at most one output directory");
-    const outputDirectory = resolve(process.cwd(), rest[0] ?? "wiki");
+    const outputDirectory = resolve(process.cwd(), rest[0] ?? "docs");
     await requireInitializedDatabase();
     const db = createPrismaClient();
     try {
@@ -120,12 +120,12 @@ async function main(args: string[]) {
 
   if (command === "update") {
     if (rest.length > 1)
-      throw new Error("update accepts at most one wiki directory");
-    const requestedDirectory = resolve(process.cwd(), rest[0] ?? "wiki");
+      throw new Error("update accepts at most one documentation directory");
+    const requestedDirectory = resolve(process.cwd(), rest[0] ?? "docs");
     let markdownRoot = requestedDirectory;
     try {
-      await access(resolve(requestedDirectory, "wiki"));
-      markdownRoot = resolve(requestedDirectory, "wiki");
+      await access(resolve(requestedDirectory, "docs"));
+      markdownRoot = resolve(requestedDirectory, "docs");
     } catch {}
     await setupLocalDolt();
     const db = createPrismaClient();
