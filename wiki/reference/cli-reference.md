@@ -1,7 +1,7 @@
 ---
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 6
+revision: 7
 trailingNewlines: 0
 quadrant: reference
 ---
@@ -54,7 +54,7 @@ pnpm wiki update-section '{"pageId":"first-steps","id":"verify","expectedRevisio
 pnpm wiki delete-section first-steps verify 2
 ```
 
-`prime` prepends wiki commands, the generated-Markdown update workflow, required Diataxis documentation pages, and evidence-based project facts about dependencies, build stack, CI, source organization/naming, and observed commit subjects. Source context is summarized by directory responsibilities, not emitted as a per-file inventory. `prime --json` includes the same guide in its `guide` field. Active page and section content follows; deleted content remains available through `history` but is not current context. `generate` exports database state to Markdown without importing files or scanning source. Use `update` to import edited Markdown and refresh revision metadata.
+`prime` prepends wiki commands and a **normative documentation checklist**. It distinguishes requirements for every project from requirements triggered by an API, CLI, shell scripts, database, build, or CI/CD workflow. This project has a TypeScript API, CLI, shell build script, embedded database, build, and CI workflow, so those conditional references/how-tos apply. It requires a directory-purpose repository map (not a per-file list) and a project-specific Mermaid C4 system-context diagram; its Mermaid syntax template is explicitly illustrative and does not satisfy that requirement. `prime --json` includes the same guide in its `guide` field. Active page and section content follows; deleted content remains available through `history` but is not current context. `generate` exports database state to Markdown without importing files or scanning source. Use `update` to import edited Markdown and refresh revision metadata.
 
 JSON is one shell argument. The examples use POSIX single-quote syntax; in shells with different quoting rules, pass equivalent JSON. `pnpm db:migrate` is an alias for setup/migration application, not a Prisma network migration command. See [Schema migrations](../how_to/schema-migrations.md).
 

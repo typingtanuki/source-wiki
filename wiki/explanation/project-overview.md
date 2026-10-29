@@ -1,7 +1,7 @@
 ---
 id: "project-overview"
 title: "Source Explainer project overview"
-revision: 2
+revision: 3
 trailingNewlines: 0
 quadrant: explanation
 ---
@@ -12,21 +12,35 @@ Source Explainer is a TypeScript library and CLI for maintaining a local project
 
 ## System at a glance
 
-```text
-CLI / TypeScript consumer
-          │
-          ▼
-      Wiki API ─── Zod validation
-          │
-          ▼
-   Prisma Client (MySQL provider)
-          │ custom adapter, NDJSON over stdin/stdout
-          ▼
-      Go helper ─── Dolt embedded SQL driver ─── .dolt/source_explainer
-          │
-          └── versioned SQL migration scripts
+```mermaid
+flowchart TB
+    classDef person fill:#08427B,stroke:#073B6E,color:#FFFFFF;
+    classDef system fill:#1168BD,stroke:#0F5DAA,color:#FFFFFF;
+    classDef component fill:#438DD5,stroke:#2E75B5,color:#FFFFFF;
+    classDef dataStore fill:#1168BD,stroke:#0F5DAA,color:#FFFFFF;
+    classDef external fill:#999999,stroke:#888888,color:#FFFFFF;
+    classDef boundary fill:none,stroke:#444444,stroke-dasharray: 5 5,color:#444444;
 
-  WikiMarkdownSync ⇄ ./wiki/**/*.md
+    maintainer["Project maintainer<br/>Person"]:::person
+    subgraph source_explainer["Source Explainer system boundary"]
+        direction TB
+        cli["source-wiki CLI<br/>Entry point"]:::system
+        api["TypeScript Wiki API<br/>Library entry point"]:::system
+        wiki["Wiki domain, validation, and Markdown sync<br/>Component"]:::component
+        prisma["Prisma Client and custom SQL adapter<br/>Component"]:::component
+        helper["Go helper child process with Dolt driver<br/>Container"]:::component
+        database["Embedded Dolt database<br/>Data store"]:::dataStore
+        cli -->|invokes| wiki
+        api -->|invokes| wiki
+        wiki -->|queries and mutations| prisma
+        prisma -->|NDJSON over local stdin and stdout| helper
+        helper -->|reads and writes embedded SQL| database
+    end
+    markdown["Host project's tracked wiki Markdown<br/>External data store"]:::external
+    maintainer -->|uses CLI or package API| cli
+    maintainer -->|uses library| api
+    wiki -->|imports and exports pages and sections| markdown
+    class source_explainer boundary;
 ```
 
 The helper is a child process, but it opens Dolt's Go engine directly; it does not start a MySQL-compatible server or listen on a network port. The TypeScript layer still defines and uses the application models through Prisma. See [Embedded runtime architecture](embedded-runtime.md) and [Data model](../reference/data-model.md).

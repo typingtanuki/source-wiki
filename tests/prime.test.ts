@@ -42,6 +42,38 @@ describe("wiki prime context", () => {
     expect(json).toContain("Run the test suite.");
   });
 
+  it("labels required documentation separately from illustrative Mermaid syntax", async () => {
+    const wiki = {
+      searchPages: async () => [],
+      queryPage: async () => null,
+    } as unknown as Wiki;
+    const report = await buildPrimeReport(wiki);
+    const markdown = renderPrimeMarkdown(report);
+    const json = renderPrimeJson(report);
+
+    for (const requirement of [
+      "This checklist is normative.",
+      "Maintain the five lowercase Diataxis directories",
+      "REQUIRED documentation deliverables",
+      "REQUIRED WHEN THE PROJECT EXPOSES AN API",
+      "docs/reference/api.md",
+      "REQUIRED WHEN THE PROJECT HAS A CLI",
+      "task-specific pages in `docs/how-tos/`",
+      "REQUIRED WHEN THE PROJECT HAS SHELL SCRIPTS",
+      "docs/reference/scripts.md",
+      "docs/reference/data-models.md",
+      "docs/reference/repository-map.md",
+      "directory responsibilities and boundaries; do not dump a per-file inventory",
+      "A project-specific C4 system-context diagram is **REQUIRED**",
+      "ILLUSTRATIVE SYNTAX ONLY",
+      "flowchart TB",
+    ]) {
+      expect(markdown).toContain(requirement);
+      expect(json).toContain(requirement);
+    }
+    expect(markdown).toContain("No active wiki pages are available");
+  });
+
   it("includes page workflows, Diataxis conventions, and flowchart C4 guidance", async () => {
     const wiki = {
       searchPages: async () => [],
@@ -61,13 +93,11 @@ describe("wiki prime context", () => {
       "source-wiki update",
       "Diataxis",
       "docs/how-tos/",
-      "How-to structure",
-      "lowercase, hyphen-separated page IDs",
-      "flowchart LR",
-      "Do not use Mermaid's `C4Context`",
+      "How-to page structure",
+      "lowercase hyphenated page/section IDs",
+      "Do not use `C4Context`",
       "docs/reference/dependencies.md",
       "docs/reference/configuration.md",
-      "docs/reference/data-models.md",
       "docs/reference/cli.md",
       "docs/reference/database-schema.md",
       "docs/reference/adr.md",
@@ -80,7 +110,6 @@ describe("wiki prime context", () => {
       "@prisma/driver-adapter-utils",
       "No `DATABASE_URL`",
       "pnpm wiki",
-      "There is no separate developer CLI program",
       "quality.yml",
       "Recent history mixes unprefixed imperative subjects",
     ]) {
