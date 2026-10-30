@@ -1,4 +1,5 @@
 ---
+
 id: "schema-migrations"
 title: "Change and apply database schema migrations"
 revision: 2

@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
@@ -19,7 +20,17 @@ afterEach(async () => {
   root = "";
 });
 
-function fakeWiki(current = { ...page }) {
+type FakePage = Omit<typeof page, "sections"> & {
+  sections: Array<{
+    id: string;
+    pageId?: string;
+    title: string;
+    body: string;
+    revision: number;
+  }>;
+};
+
+function fakeWiki(current: FakePage = { ...page, sections: [] }) {
   const api = {
     searchPages: async () => [current],
     queryPage: async () => current,
@@ -31,6 +42,33 @@ function fakeWiki(current = { ...page }) {
     updatePage: async (data: Partial<typeof page>) => {
       current = { ...current, ...data, revision: current.revision + 1 };
       return current;
+    },
+    createSection: async (data: {
+      pageId: string;
+      id: string;
+      title: string;
+      body: string;
+    }) => {
+      current = {
+        ...current,
+        sections: [...current.sections, { ...data, revision: 1 }],
+      };
+      return current.sections.at(-1);
+    },
+    updateSection: async (data: {
+      id: string;
+      title?: string;
+      body?: string;
+    }) => {
+      current = {
+        ...current,
+        sections: current.sections.map((section) =>
+          section.id === data.id
+            ? { ...section, ...data, revision: section.revision + 1 }
+            : section,
+        ),
+      };
+      return current.sections.find((section) => section.id === data.id);
     },
     transaction: async (callback: (wiki: Wiki) => Promise<unknown>) => {
       const before = { ...current, sections: [...current.sections] };
@@ -61,6 +99,83 @@ describe("Markdown sync", () => {
       await new WikiMarkdownSync(api as unknown as Wiki, root).import(),
     ).toEqual(["getting-started"]);
     expect((await api.queryPage())?.body).toBe("Use the tool.");
+  });
+  it("renders frontmatter that Biome formats unchanged before export writes it", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));
+    const { api } = fakeWiki({
+      ...page,
+      title: 'Read "this": first',
+    });
+    const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
+    const [generated] = await sync.render();
+    expect(generated).toBeDefined();
+    if (!generated) throw new Error("Expected one rendered page");
+
+    const formatted = spawnSync(
+      "pnpm",
+      [
+        "exec",
+        "biome",
+        "format",
+        `--stdin-file-path=${path.relative(process.cwd(), generated.file)}`,
+      ],
+      { input: generated.content, encoding: "utf8" },
+    );
+    expect(formatted.error).toBeUndefined();
+    expect(formatted.status).toBe(0);
+    expect(formatted.stdout).toBe(generated.content);
+    await expect(readFile(generated.file, "utf8")).rejects.toThrow();
+
+    await sync.export();
+    expect(await readFile(generated.file, "utf8")).toBe(generated.content);
+  });
+
+  it("previews and imports legacy pages and sections inferred from their paths", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "wiki-legacy-"));
+    const pageDirectory = path.join(root, "tutorials");
+    const sectionDirectory = path.join(pageDirectory, "getting-started");
+    await mkdir(sectionDirectory, { recursive: true });
+    await writeFile(
+      path.join(pageDirectory, "getting-started.md"),
+      "# Getting started\n\nWalk through setup.\n",
+    );
+    await writeFile(
+      path.join(sectionDirectory, "verify.md"),
+      "Run pnpm test.\n",
+    );
+
+    const { api } = fakeWiki();
+    const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
+    const preview = await sync.previewLegacyImport();
+    expect(preview).toMatchObject([
+      {
+        id: "getting-started",
+        quadrant: "tutorial",
+        action: "update",
+        proposed: {
+          title: "Getting started",
+          body: "Walk through setup.\n",
+        },
+        sections: [
+          {
+            id: "verify",
+            action: "create",
+            proposed: { title: "Verify", body: "Run pnpm test.\n" },
+          },
+        ],
+      },
+    ]);
+    expect((await api.queryPage())?.body).toBe(page.body);
+    expect((await api.queryPage())?.sections).toEqual([]);
+
+    expect(await sync.importLegacy()).toEqual([
+      "getting-started",
+      "getting-started/verify",
+    ]);
+    expect((await api.queryPage())?.body).toBe("Walk through setup.\n");
+    expect((await api.queryPage())?.sections).toMatchObject([
+      { id: "verify", title: "Verify", body: "Run pnpm test.\n" },
+    ]);
   });
 
   it("exports each wiki quadrant under its Diataxis documentation folder", async () => {

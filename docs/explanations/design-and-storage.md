@@ -1,4 +1,5 @@
 ---
+
 id: "design-and-storage"
 title: "Design and storage model"
 revision: 9

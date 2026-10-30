@@ -96,7 +96,8 @@ describe("wiki prime context", () => {
       "source-wiki update",
       "only authoring interface for Source Wiki pages and sections rendered under `docs/`",
       "Never create, edit, rename, or delete those generated Markdown files",
-      "only for initial seeding from existing docs",
+      "metadata-free legacy documents",
+      "source-wiki update --legacy --dry-run",
       "default output",
       "docs/<category>/<page-id>.md",
       "`tutorial`, `how_to`, `reference`, and `explanation` map to those folders",
@@ -115,17 +116,21 @@ describe("wiki prime context", () => {
       "docs/reference/ci-cd.md",
       "docs/reference/source-structure-and-conventions.md",
       "docs/reference/commit-conventions.md",
-      "@prisma/client",
-      "@prisma/driver-adapter-utils",
-      "No `DATABASE_URL`",
-      "pnpm wiki",
-      "quality.yml",
-      "Recent history mixes unprefixed imperative subjects",
+      "Project-context validation",
+      "does not infer or copy facts from the Source Wiki tool's own repository",
+      "Cross-check package/runtime versions",
+      "when evidence conflicts, report the conflict",
+      "State when evidence is absent instead of guessing",
     ]) {
       expect(markdown).toContain(guidance);
       expect(json).toContain(guidance);
     }
     expect(markdown).not.toContain("wiki/<quadrant>");
+    expect(markdown).not.toContain("Current verified project facts");
+    expect(markdown).not.toContain("@prisma/client");
+    expect(markdown).not.toContain("Go helper child process");
+    expect(markdown).not.toContain("Node.js 24");
+    expect(markdown).not.toContain("pnpm 12.15.0");
     expect(markdown).toContain("No active wiki pages are available");
   });
 

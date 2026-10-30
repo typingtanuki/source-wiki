@@ -1,7 +1,8 @@
 ---
+
 id: "markdown-sync"
 title: "Markdown projection and synchronization model"
-revision: 5
+revision: 6
 trailingNewlines: 0
 quadrant: explanation
 ---
@@ -19,11 +20,11 @@ For each active page, export writes:
 <root>/<category>/<page-id>/<section-id>.md
 ```
 
-The category folders are `tutorials`, `how-tos`, `reference`, and `explanations`, mapped from the four stored quadrants. Page frontmatter contains JSON-quoted `id` and `title`, page `revision`, `trailingNewlines`, and `quadrant`. Section frontmatter has `id`, `title`, its own `revision`, and `trailingNewlines` (no quadrant). An H1 must match the frontmatter title when present. Remaining file text is the Markdown body. The trailing-newline count preserves the body's final newline state across an export/import round trip.
+The category folders are `tutorials`, `how-tos`, `reference`, and `explanations`, mapped from the four stored quadrants. Frontmatter uses JSON-quoted `id` and `title`, `revision`, and `trailingNewlines`; page frontmatter also includes `quadrant`. A blank line follows the opening `---` delimiter so Biome's Markdown formatter preserves the metadata layout. Section frontmatter omits `quadrant`. An H1 must match the frontmatter title when present. Remaining file text is the Markdown body. The trailing-newline count preserves the body's final newline state across an export/import round trip.
 
 ## Export
 
-`export()` reads active pages, then active sections, and writes each destination using a unique temporary sibling followed by rename. It is repeatable for unchanged database content and protects an individual file from a partial write. It does not delete files for soft-deleted pages/sections or remove untracked files; inspect obsolete projections manually.
+`render()` materializes all active pages and sections as `{file, content}` records without writing. `export()` renders the complete projection in memory, then writes each destination using a unique temporary sibling followed by rename. The generation test passes rendered content through Biome before checking the destination file, so formatter changes are caught before writes. Export is repeatable for unchanged database content and protects an individual file from a partial write. It does not delete files for soft-deleted pages/sections or remove untracked files; inspect obsolete projections manually.
 
 ## Import
 
@@ -35,6 +36,12 @@ The category folders are `tutorials`, `how-tos`, `reference`, and `explanations`
 - Mismatched revision and different content: throw `WikiConflictError` instead of overwriting.
 
 It returns IDs of changed pages and sections. A file deletion is ignored; use the explicit API/CLI delete operation instead. Page moves between quadrant directories and mismatched metadata are rejected.
+
+## Legacy migration
+
+`update --legacy` imports metadata-free Markdown from the four Diataxis category folders. The page ID comes from the Markdown filename, the quadrant from its category folder, and the title from the first H1; without an H1, the filename becomes a readable title. Section IDs/titles follow the same filename/H1 rules under `<category>/<page-id>/`. Legacy files with existing frontmatter are rejected rather than silently discarding metadata.
+
+`update --legacy --dry-run` reads the initialized database and returns a JSON plan containing each inferred item, its current value, proposed value, and create/update/unchanged action. It performs no database or filesystem writes. Applying the legacy mode uses normal page/section mutations and history, then exports the normalized projection. Unrepresented database pages are not deleted.
 
 ## Failure and recovery boundary
 

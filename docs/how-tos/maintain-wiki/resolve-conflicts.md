@@ -1,4 +1,5 @@
 ---
+
 id: "resolve-conflicts"
 title: "Resolve stale edits"
 revision: 6

@@ -1,4 +1,5 @@
 ---
+
 id: "quadrant-and-ids"
 title: "Quadrants and identifiers"
 revision: 1

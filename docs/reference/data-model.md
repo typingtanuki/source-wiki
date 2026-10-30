@@ -1,4 +1,5 @@
 ---
+
 id: "data-model"
 title: "Database schema reference"
 revision: 3

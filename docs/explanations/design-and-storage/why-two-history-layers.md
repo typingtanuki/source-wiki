@@ -1,4 +1,5 @@
 ---
+
 id: "why-two-history-layers"
 title: "Why application edit history and Dolt both exist"
 revision: 2

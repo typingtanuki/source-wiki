@@ -2,6 +2,7 @@
 import { access } from "node:fs/promises";
 import { resolve } from "node:path";
 import { updateAgentInstructions } from "./agent-instructions.js";
+import { getHelpText, parseUpdateArgs, validateFlags } from "./cli-options.js";
 import { createPrismaClient } from "./client.js";
 import { setupLocalDolt } from "./dolt.js";
 import {
@@ -11,24 +12,6 @@ import {
 } from "./prime.js";
 import { WikiMarkdownSync } from "./sync.js";
 import { Wiki, WikiNotFoundError } from "./wiki.js";
-
-const usage = `Usage: source-wiki <command>
-
-Commands:
-  init [project-directory]
-  prime [--json]
-  list [search text]
-  read <page-id>
-  add '<page-json>'
-  delete <page-id>
-  generate [output-directory]
-  update [docs-directory]
-  update-page '<page-json>'
-  create-section '<section-json>'
-  update-section '<section-json>'
-  delete-section '<page-id>' '<section-id>' <expected-revision>
-
-Use 'source-wiki help' to show this list. Wiki page additions use the same JSON fields as create-page.`;
 
 const parseJson = (value: string | undefined) => {
   if (!value) throw new Error("Expected a JSON argument");
@@ -54,13 +37,19 @@ async function requireInitializedDatabase() {
 
 async function main(args: string[]) {
   const [command, ...rest] = args;
-  if (
-    !command ||
-    command === "help" ||
-    command === "--help" ||
-    command === "-h"
-  ) {
-    process.stdout.write(`${usage}\n`);
+  if (!command || command === "--help" || command === "-h") {
+    process.stdout.write(`${getHelpText()}\n`);
+    return;
+  }
+  if (command.startsWith("-")) throw new Error(`Unknown flag: ${command}`);
+  validateFlags(command, rest);
+  if (command === "help") {
+    if (rest.length > 1) throw new Error("Usage: source-wiki help [command]");
+    process.stdout.write(`${getHelpText(rest[0])}\n`);
+    return;
+  }
+  if (rest.includes("--help") || rest.includes("-h")) {
+    process.stdout.write(`${getHelpText(command)}\n`);
     return;
   }
 
@@ -77,6 +66,7 @@ async function main(args: string[]) {
   }
 
   if (command === "setup") {
+    if (rest.length) throw new Error("setup accepts no arguments");
     await setupLocalDolt();
     return;
   }
@@ -119,23 +109,35 @@ async function main(args: string[]) {
   }
 
   if (command === "update") {
-    if (rest.length > 1)
-      throw new Error("update accepts at most one documentation directory");
-    const requestedDirectory = resolve(process.cwd(), rest[0] ?? "docs");
+    const options = parseUpdateArgs(rest);
+    const requestedDirectory = resolve(
+      process.cwd(),
+      options.directory ?? "docs",
+    );
     let markdownRoot = requestedDirectory;
     try {
       await access(resolve(requestedDirectory, "docs"));
       markdownRoot = resolve(requestedDirectory, "docs");
     } catch {}
-    await setupLocalDolt();
+    if (options.dryRun) await requireInitializedDatabase();
+    else await setupLocalDolt();
     const db = createPrismaClient();
     try {
       const sync = new WikiMarkdownSync(new Wiki(db), markdownRoot);
-      const changed = await sync.import();
-      await sync.export();
-      process.stdout.write(
-        `Imported ${changed.length} changed item(s) from ${markdownRoot}\n`,
-      );
+      if (options.dryRun) {
+        const preview = await sync.previewLegacyImport();
+        process.stdout.write(
+          `Legacy import preview for ${preview.length} page(s) from ${markdownRoot} (no changes applied)\n${JSON.stringify(preview, null, 2)}\n`,
+        );
+      } else {
+        const changed = options.legacy
+          ? await sync.importLegacy()
+          : await sync.import();
+        await sync.export();
+        process.stdout.write(
+          `Imported ${changed.length} changed item(s) from ${markdownRoot}\n`,
+        );
+      }
     } finally {
       await db.$disconnect();
     }
@@ -219,7 +221,7 @@ async function main(args: string[]) {
         });
         break;
       default:
-        throw new Error(`Unknown command: ${command}\n\n${usage}`);
+        throw new Error(`Unknown command: ${command}\n\n${getHelpText()}`);
     }
     if (result !== undefined)
       process.stdout.write(`${JSON.stringify(result, null, 2)}\n`);

@@ -41,6 +41,7 @@ function serialize(
   const trailingNewlines = body.match(/\n*$/)?.[0].length ?? 0;
   const lines = [
     "---",
+    "",
     `id: ${JSON.stringify(header.id)}`,
     `title: ${JSON.stringify(header.title)}`,
     `revision: ${header.revision}`,
@@ -56,6 +57,7 @@ function parse(content: string) {
     throw new Error("Invalid wiki Markdown frontmatter");
   const values: Record<string, string> = {};
   for (const line of match[1].split("\n")) {
+    if (!line) continue;
     const pair = /^([A-Za-z]+):\s*(.*)$/.exec(line);
     if (!pair?.[1] || pair[2] === undefined || pair[1] in values)
       throw new Error("Invalid or duplicate wiki frontmatter field");
@@ -96,29 +98,53 @@ async function atomicWrite(file: string, content: string) {
   }
 }
 
+type LegacySection = {
+  file: string;
+  data: z.infer<typeof createSectionSchema>;
+};
+type LegacyPage = {
+  file: string;
+  data: z.infer<typeof createPageSchema>;
+  sections: LegacySection[];
+};
+
+function titleFromId(id: string) {
+  return id
+    .split(/[-_.]+/u)
+    .filter(Boolean)
+    .map((part) => part[0]?.toUpperCase() + part.slice(1))
+    .join(" ");
+}
+
+function parseLegacyMarkdown(content: string, file: string, id: string) {
+  if (/^(?:\uFEFF)?---\r?\n/u.test(content))
+    throw new Error(
+      `Legacy import does not accept frontmatter; remove or migrate it first: ${file}`,
+    );
+  const heading =
+    /^(?:\uFEFF)?(?:[ \t]*\r?\n)*#\s+([^\r\n]+)\r?\n(?:\r?\n)?/u.exec(content);
+  return {
+    title: heading?.[1]?.trim() || titleFromId(id),
+    body: heading ? content.slice(heading[0].length) : content,
+  };
+}
+
 export class WikiMarkdownSync {
   constructor(
     private readonly wiki: Wiki,
     private readonly root: string,
   ) {}
 
-  async export() {
+  async render() {
+    const files: Array<{ file: string; content: string }> = [];
     const pages = await this.wiki.searchPages();
     for (const page of pages) {
       const withSections = await this.wiki.queryPage(page.id);
       if (!withSections) continue;
-      const directory = path.join(
-        this.root,
-        quadrantDirectories[page.quadrant],
-        page.id,
-      );
-      await atomicWrite(
-        path.join(
-          this.root,
-          quadrantDirectories[page.quadrant],
-          `${page.id}.md`,
-        ),
-        serialize(
+      const category = quadrantDirectories[page.quadrant];
+      files.push({
+        file: path.join(this.root, category, `${page.id}.md`),
+        content: serialize(
           {
             id: page.id,
             title: page.title,
@@ -127,11 +153,11 @@ export class WikiMarkdownSync {
           },
           page.body,
         ),
-      );
+      });
       for (const section of withSections.sections) {
-        await atomicWrite(
-          path.join(directory, `${section.id}.md`),
-          serialize(
+        files.push({
+          file: path.join(this.root, category, page.id, `${section.id}.md`),
+          content: serialize(
             {
               id: section.id,
               title: section.title,
@@ -139,9 +165,229 @@ export class WikiMarkdownSync {
             },
             section.body,
           ),
-        );
+        });
       }
     }
+    return files;
+  }
+
+  async export() {
+    for (const { file, content } of await this.render())
+      await atomicWrite(file, content);
+  }
+
+  private async readLegacyPages(): Promise<LegacyPage[]> {
+    const pages: LegacyPage[] = [];
+    const ids = new Set<string>();
+    for (const quadrant of quadrants) {
+      const directory = path.join(this.root, quadrantDirectories[quadrant]);
+      let entries: Dirent[];
+      try {
+        entries = await readdir(directory, { withFileTypes: true });
+      } catch (error) {
+        if ((error as NodeJS.ErrnoException).code === "ENOENT") continue;
+        throw error;
+      }
+      entries.sort((a, b) => a.name.localeCompare(b.name));
+      for (const entry of entries) {
+        if (!entry.isFile() || !entry.name.endsWith(".md")) continue;
+        const file = path.join(directory, entry.name);
+        const id = path.basename(entry.name, ".md");
+        if (ids.has(id)) throw new Error(`Duplicate legacy page ID: ${id}`);
+        const source = parseLegacyMarkdown(
+          await readFile(file, "utf8"),
+          file,
+          id,
+        );
+        const data = createPageSchema.parse({
+          id,
+          title: source.title,
+          quadrant,
+          body: source.body,
+        });
+        const sections: LegacySection[] = [];
+        const sectionsDirectory = path.join(directory, id);
+        let sectionEntries: Dirent[];
+        try {
+          sectionEntries = await readdir(sectionsDirectory, {
+            withFileTypes: true,
+          });
+        } catch (error) {
+          if ((error as NodeJS.ErrnoException).code === "ENOENT")
+            sectionEntries = [];
+          else throw error;
+        }
+        sectionEntries.sort((a, b) => a.name.localeCompare(b.name));
+        for (const sectionEntry of sectionEntries) {
+          if (!sectionEntry.isFile() || !sectionEntry.name.endsWith(".md"))
+            continue;
+          const sectionFile = path.join(sectionsDirectory, sectionEntry.name);
+          const sectionId = path.basename(sectionEntry.name, ".md");
+          const sectionSource = parseLegacyMarkdown(
+            await readFile(sectionFile, "utf8"),
+            sectionFile,
+            sectionId,
+          );
+          sections.push({
+            file: sectionFile,
+            data: createSectionSchema.parse({
+              pageId: id,
+              id: sectionId,
+              title: sectionSource.title,
+              body: sectionSource.body,
+            }),
+          });
+        }
+        ids.add(id);
+        pages.push({ file, data, sections });
+      }
+    }
+    return pages;
+  }
+
+  async previewLegacyImport() {
+    const pages = await this.readLegacyPages();
+    const preview = [];
+    for (const { file, data, sections } of pages) {
+      const current = await this.wiki.queryPage(data.id);
+      if (!current && (await this.wiki.history(data.id)).length)
+        throw new WikiNotFoundError(data.id);
+      const pageChanged =
+        !current ||
+        current.title !== data.title ||
+        current.quadrant !== data.quadrant ||
+        current.body !== data.body;
+      const sectionPreview = [];
+      for (const { file: sectionFile, data: sectionData } of sections) {
+        const currentSection = current?.sections.find(
+          (section) => section.id === sectionData.id,
+        );
+        if (
+          current &&
+          !currentSection &&
+          (await this.wiki.history(data.id)).some(
+            (edit) =>
+              edit.target === "section" && edit.targetId === sectionData.id,
+          )
+        )
+          throw new WikiNotFoundError(`${data.id}/${sectionData.id}`);
+        sectionPreview.push({
+          file: path.relative(this.root, sectionFile),
+          id: sectionData.id,
+          action: !currentSection
+            ? "create"
+            : currentSection.title !== sectionData.title ||
+                currentSection.body !== sectionData.body
+              ? "update"
+              : "unchanged",
+          current: currentSection
+            ? { title: currentSection.title, body: currentSection.body }
+            : null,
+          proposed: { title: sectionData.title, body: sectionData.body },
+        });
+      }
+      preview.push({
+        file: path.relative(this.root, file),
+        id: data.id,
+        quadrant: data.quadrant,
+        action: !current ? "create" : pageChanged ? "update" : "unchanged",
+        current: current
+          ? {
+              title: current.title,
+              quadrant: current.quadrant,
+              body: current.body,
+            }
+          : null,
+        proposed: {
+          title: data.title,
+          quadrant: data.quadrant,
+          body: data.body,
+        },
+        sections: sectionPreview,
+      });
+    }
+    return preview;
+  }
+
+  async importLegacy() {
+    const pages = await this.readLegacyPages();
+    return this.wiki.transaction(async (wiki) => {
+      for (const { data, sections } of pages) {
+        const current = await wiki.queryPage(data.id);
+        if (!current && (await wiki.history(data.id)).length)
+          throw new WikiNotFoundError(data.id);
+        for (const { data: sectionData } of sections) {
+          if (
+            current &&
+            !current.sections.some(
+              (section) => section.id === sectionData.id,
+            ) &&
+            (await wiki.history(data.id)).some(
+              (edit) =>
+                edit.target === "section" && edit.targetId === sectionData.id,
+            )
+          )
+            throw new WikiNotFoundError(`${data.id}/${sectionData.id}`);
+        }
+      }
+
+      const changed: string[] = [];
+      for (const { file, data, sections } of pages) {
+        let current = await wiki.queryPage(data.id);
+        if (!current) {
+          await wiki.createPage({
+            ...data,
+            message: `Legacy import from ${file}`,
+          });
+          changed.push(data.id);
+          current = await wiki.queryPage(data.id);
+        } else if (
+          current.title !== data.title ||
+          current.quadrant !== data.quadrant ||
+          current.body !== data.body
+        ) {
+          await wiki.updatePage({
+            id: data.id,
+            expectedRevision: current.revision,
+            title: data.title,
+            quadrant: data.quadrant,
+            body: data.body,
+            message: `Legacy import from ${file}`,
+          });
+          changed.push(data.id);
+          current = await wiki.queryPage(data.id);
+        }
+        if (!current) throw new WikiNotFoundError(data.id);
+        for (const { file: sectionFile, data: sectionData } of sections) {
+          const currentSection = current.sections.find(
+            (section) => section.id === sectionData.id,
+          );
+          if (!currentSection) {
+            await wiki.createSection({
+              ...sectionData,
+              message: `Legacy import from ${sectionFile}`,
+            });
+            changed.push(`${data.id}/${sectionData.id}`);
+          } else if (
+            currentSection.title !== sectionData.title ||
+            currentSection.body !== sectionData.body
+          ) {
+            await wiki.updateSection({
+              pageId: data.id,
+              id: sectionData.id,
+              expectedRevision: currentSection.revision,
+              title: sectionData.title,
+              body: sectionData.body,
+              message: `Legacy import from ${sectionFile}`,
+            });
+            changed.push(`${data.id}/${sectionData.id}`);
+          }
+          current = await wiki.queryPage(data.id);
+          if (!current) throw new WikiNotFoundError(data.id);
+        }
+      }
+      return changed;
+    });
   }
 
   async import() {

@@ -10,7 +10,7 @@ const managedBlock = [
   "",
   "Run `source-wiki init` to initialize the local database, then run `source-wiki prime` before answering project questions. Use `source-wiki list` and `source-wiki read` to inspect pages. Manage page and section content only through `source-wiki add`, `update-page`, `delete`, `create-section`, `update-section`, and `delete-section`; read first and pass the current revision.",
   "",
-  "Run `source-wiki generate` to render all Source Wiki pages under `docs/` (Diataxis folders: `tutorials/`, `how-tos/`, `reference/`, `explanations/`). Never directly create, edit, rename, or delete generated Markdown files or frontmatter. `source-wiki update [docs-directory]` is only for initial seeding from existing docs or an explicit request to import externally edited Markdown; it is not the normal authoring workflow.",
+  "Run `source-wiki generate` to render all Source Wiki pages under `docs/` (Diataxis folders: `tutorials/`, `how-tos/`, `reference/`, `explanations/`). Never directly create, edit, rename, or delete generated Markdown files or frontmatter. `source-wiki update [docs-directory]` imports Markdown with Source Wiki metadata. For metadata-free legacy documents, preview with `source-wiki update --legacy --dry-run [docs-directory]`, then apply with `source-wiki update --legacy [docs-directory]` only when the migration is explicitly requested. Update is never the normal authoring workflow.",
   endMarker,
 ].join("\n");
 
