@@ -10,6 +10,11 @@ import {
   renderPrimeJson,
   renderPrimeMarkdown,
 } from "./prime.js";
+import {
+  getProjectTechnologies,
+  normalizeTechnologies,
+  replaceProjectTechnologies,
+} from "./project-technologies.js";
 import { WikiMarkdownSync } from "./sync.js";
 import { Wiki, WikiNotFoundError } from "./wiki.js";
 
@@ -54,13 +59,18 @@ async function main(args: string[]) {
   }
 
   if (command === "init") {
-    if (rest.length > 1)
-      throw new Error("init accepts at most one project directory");
-    const projectRoot = resolve(process.cwd(), rest[0] ?? ".");
+    const technologies = normalizeTechnologies(rest);
+    const projectRoot = process.cwd();
     await setupLocalDolt(projectRoot);
+    const db = createPrismaClient();
+    try {
+      await replaceProjectTechnologies(db, technologies);
+    } finally {
+      await db.$disconnect();
+    }
     const instructionsPath = await updateAgentInstructions(projectRoot);
     process.stdout.write(
-      `Initialized local wiki at ${localDataDirectory(projectRoot)}; updated ${instructionsPath}\n`,
+      `Initialized local wiki at ${localDataDirectory(projectRoot)}; configured technologies: ${technologies.join(", ") || "(none)"}; updated ${instructionsPath}\n`,
     );
     return;
   }
@@ -77,7 +87,8 @@ async function main(args: string[]) {
     await requireInitializedDatabase();
     const db = createPrismaClient();
     try {
-      const report = await buildPrimeReport(new Wiki(db));
+      const technologies = await getProjectTechnologies(db);
+      const report = await buildPrimeReport(new Wiki(db), technologies);
       const output =
         rest[0] === "--json"
           ? renderPrimeJson(report)

@@ -1,7 +1,7 @@
 const usage = `Usage: source-wiki <command> [options]
 
 Commands:
-  init [project-directory]
+  init [technology ...]
   prime [--json]
   list [search text]
   read <page-id>
@@ -18,8 +18,8 @@ Commands:
 Use 'source-wiki help <command>' for command-specific help.`;
 
 const commands: Record<string, string> = {
-  init: `Usage: source-wiki init [project-directory]
-Initialize the project's local wiki database and update its managed agent instructions.`,
+  init: `Usage: source-wiki init [technology ...]
+Initialize the current project's local wiki database, update managed agent instructions, and replace the Dolt technology hints with this list. No technologies clears the configured hints.`,
   setup: `Usage: source-wiki setup
 Legacy alias for initializing and migrating the local wiki database.`,
   prime: `Usage: source-wiki prime [--json]

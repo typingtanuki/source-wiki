@@ -1,4 +1,4 @@
-export const primeGuide = [
+const basePrimeGuide = [
   "## Requirement labels",
   "",
   "This checklist is normative. `REQUIRED` items are deliverables, not examples. `REQUIRED WHEN PRESENT` applies when the project has that capability. `ILLUSTRATIVE ONLY` blocks show syntax or a pattern; they never replace the required, project-specific page or diagram.",
@@ -13,6 +13,7 @@ export const primeGuide = [
   "- Update a page: `source-wiki update-page '<json>'`, with `id`, `expectedRevision`, and at least one changed field.",
   "- Delete a page: `source-wiki delete <page-id>`; deletion is soft and preserves edit history.",
   "- Add/update/delete sections with `source-wiki create-section`, `source-wiki update-section`, and `source-wiki delete-section`; read the page first for the current section revision.",
+  "`source-wiki init [technology ...]` stores the complete technology list in Dolt. Rerun it with the desired complete list to replace the configuration; no names clears it. Only technologies with a matching hint section add specialized guidance to this prime output.",
   "",
   "## Generating documentation in `docs/`",
   "",
@@ -91,3 +92,37 @@ export const primeGuide = [
   "",
   "This template illustrates C4 element labels and relationships only; the required diagram must describe this project's verified architecture.",
 ].join("\n");
+
+const technologyHints: Record<string, string> = {
+  typescript: [
+    "### TypeScript-specific hints",
+    "",
+    "- Verify TypeScript and Node.js versions independently against package metadata, toolchain pins, and CI; report conflicts instead of inferring one from the other.",
+    "- Explain runtime versus development dependencies using actual imports and scripts. Do not infer a framework from TypeScript usage.",
+    "- Derive compiler behavior from `tsconfig` inheritance/options, lint and formatting rules from their configs, and naming conventions from source plus enforcement rules.",
+    "- Document package APIs from actual public exports and types; distinguish established conventions from compiler- or lint-enforced rules.",
+  ].join("\n"),
+  java: [
+    "### Java-specific hints",
+    "",
+    "- Verify JDK and language-release versions from Maven/Gradle toolchains, compiler configuration, and CI; do not infer the runtime from a source target.",
+    "- Explain dependencies from both build manifests and import/call sites, distinguishing runtime libraries from build plugins.",
+    "- Derive package layout, class/interface/record naming, visibility, and module conventions from source and build/static-analysis configuration.",
+    "- Document public APIs and build/test commands only when repository code and configuration confirm them.",
+  ].join("\n"),
+};
+
+export function buildPrimeGuide(technologies: readonly string[]) {
+  const hints = [
+    ...new Set(
+      technologies.map((technology) => technology.trim().toLowerCase()),
+    ),
+  ]
+    .sort()
+    .flatMap((technology) =>
+      technologyHints[technology] ? [technologyHints[technology]] : [],
+    );
+  return hints.length
+    ? `${basePrimeGuide}\n\n## Technology-specific hints\n\n${hints.join("\n\n")}`
+    : basePrimeGuide;
+}

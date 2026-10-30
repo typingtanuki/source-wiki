@@ -5,6 +5,10 @@ import { join, posix, relative, resolve, sep } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { createPrismaClient } from "../src/client.js";
 import { setupLocalDolt } from "../src/dolt.js";
+import {
+  getProjectTechnologies,
+  replaceProjectTechnologies,
+} from "../src/project-technologies.js";
 import { WikiMarkdownSync } from "../src/sync.js";
 import { Wiki } from "../src/wiki.js";
 
@@ -91,6 +95,26 @@ describe("embedded Dolt/Prisma integration", () => {
           ?.replace(/^revision: \d+$/m, "revision: <local>"),
       ).toBe(markdown.replace(/^revision: \d+$/m, "revision: <local>"));
     }
+  });
+  it("persists and replaces repository technologies in Dolt", async () => {
+    const client = db;
+    if (!client) throw new Error("integration database was not initialized");
+
+    await replaceProjectTechnologies(client, [
+      " TypeScript ",
+      "java",
+      "TYPESCRIPT",
+    ]);
+    expect(await getProjectTechnologies(client)).toEqual([
+      "java",
+      "typescript",
+    ]);
+
+    await replaceProjectTechnologies(client, ["java"]);
+    expect(await getProjectTechnologies(client)).toEqual(["java"]);
+
+    await replaceProjectTechnologies(client, []);
+    expect(await getProjectTechnologies(client)).toEqual([]);
   });
 
   it("sets up a database and persists atomic edits across helper restarts", async () => {

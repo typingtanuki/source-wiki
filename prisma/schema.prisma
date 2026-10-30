@@ -74,3 +74,7 @@ model Edit {
   @@index([pageId, createdAt])
   @@index([target, targetId, createdAt])
 }
+
+model ProjectTechnology {
+  name String @id @db.VarChar(191)
+}

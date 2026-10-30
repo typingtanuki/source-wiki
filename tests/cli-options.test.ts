@@ -14,6 +14,13 @@ describe("CLI command options", () => {
     expect(help).toContain("infers page/section IDs from filenames");
   });
 
+  it("documents technology-list replacement in init help", () => {
+    const help = getHelpText("init");
+    expect(help).toContain("Usage: source-wiki init [technology ...]");
+    expect(help).toContain("replace the Dolt technology hints");
+    expect(help).toContain("No technologies clears");
+  });
+
   it("rejects unknown flags and dry-run without legacy mode", () => {
     expect(() => validateFlags("update", ["--wat"])).toThrow(
       "Unknown flag for update: --wat",

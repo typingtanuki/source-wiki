@@ -42,6 +42,28 @@ describe("wiki prime context", () => {
     expect(json).toContain("Run the test suite.");
   });
 
+  it("includes only hints for configured technologies", async () => {
+    const wiki = {
+      searchPages: async () => [],
+      queryPage: async () => null,
+    } as unknown as Wiki;
+
+    const typescript = await buildPrimeReport(wiki, ["typescript"]);
+    expect(typescript.guide).toContain("TypeScript-specific hints");
+    expect(typescript.guide).not.toContain("Java-specific hints");
+
+    const java = await buildPrimeReport(wiki, ["java"]);
+    expect(java.guide).toContain("Java-specific hints");
+    expect(java.guide).not.toContain("TypeScript-specific hints");
+
+    const both = await buildPrimeReport(wiki, ["typescript", "java"]);
+    expect(both.guide).toContain("TypeScript-specific hints");
+    expect(both.guide).toContain("Java-specific hints");
+    expect(renderPrimeJson(both)).toContain("Java-specific hints");
+    const unsupported = await buildPrimeReport(wiki, ["rust"]);
+    expect(unsupported.guide).toBe((await buildPrimeReport(wiki)).guide);
+  });
+
   it("labels required documentation separately from illustrative Mermaid syntax", async () => {
     const wiki = {
       searchPages: async () => [],

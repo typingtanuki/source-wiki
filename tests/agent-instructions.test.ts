@@ -23,6 +23,9 @@ describe("managed Source Wiki agent instructions", () => {
     expect(first).toContain("render all Source Wiki pages under `docs/`");
     expect(first).toContain("Never directly create, edit, rename, or delete");
     expect(first).toContain("source-wiki update --legacy --dry-run");
+    expect(first).toContain("source-wiki init [technology ...]");
+    expect(first).toContain("technology-hint list stored in Dolt");
+    expect(first).toContain("no names to clear the list");
     await updateAgentInstructions(root);
     const second = await readFile(agentsPath, "utf8");
     expect(second).toBe(first);

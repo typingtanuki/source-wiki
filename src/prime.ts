@@ -1,4 +1,4 @@
-import { primeGuide } from "./prime-guide.js";
+import { buildPrimeGuide } from "./prime-guide.js";
 import type { Wiki } from "./wiki.js";
 
 export type PrimeSection = {
@@ -23,7 +23,10 @@ export type PrimeReport = {
   pages: PrimePage[];
 };
 
-export async function buildPrimeReport(wiki: Wiki): Promise<PrimeReport> {
+export async function buildPrimeReport(
+  wiki: Wiki,
+  technologies: readonly string[] = [],
+): Promise<PrimeReport> {
   const summaries = await wiki.searchPages();
   const pages: PrimePage[] = [];
   for (const summary of summaries) {
@@ -43,7 +46,7 @@ export async function buildPrimeReport(wiki: Wiki): Promise<PrimeReport> {
       })),
     });
   }
-  return { version: 1, guide: primeGuide, pages };
+  return { version: 1, guide: buildPrimeGuide(technologies), pages };
 }
 
 export function renderPrimeMarkdown(report: PrimeReport): string {
