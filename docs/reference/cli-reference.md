@@ -2,7 +2,7 @@
 
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 11
+revision: 12
 trailingNewlines: 0
 quadrant: reference
 ---
@@ -76,5 +76,7 @@ pnpm lint:md
 pnpm build
 pnpm test
 ```
+
+`@biomejs/biome` is a runtime dependency because `generate` and successful `update` exports validate all rendered Markdown before writing. Formatter failures or changes to Source Wiki frontmatter abort the export.
 
 The integration tests create a temporary embedded Dolt database; they do not need a server or the repository's `.dolt/` data. Build prerequisites are Go, pkg-config, and ICU; see [Contribute and test](../how-tos/contribute-and-test.md).

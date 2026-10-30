@@ -129,6 +129,28 @@ describe("Markdown sync", () => {
     await sync.export();
     expect(await readFile(generated.file, "utf8")).toBe(generated.content);
   });
+  it("validates the whole rendered batch before writing any file", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-preflight-"));
+    const { api } = fakeWiki();
+    const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
+    const [formatted] = await sync.render();
+    if (!formatted) throw new Error("Expected rendered Markdown");
+    const firstFile = path.join(root, "tutorials", "first.md");
+    const secondFile = path.join(root, "tutorials", "second.md");
+    sync.render = async () => [
+      { file: firstFile, content: formatted.content },
+      {
+        file: secondFile,
+        content: formatted.content.replace("---\n\nid:", "---\nid:"),
+      },
+    ];
+
+    await expect(sync.export()).rejects.toThrow(
+      "Biome changes Source Wiki frontmatter",
+    );
+    await expect(readFile(firstFile, "utf8")).rejects.toThrow();
+    await expect(readFile(secondFile, "utf8")).rejects.toThrow();
+  });
 
   it("previews and imports legacy pages and sections inferred from their paths", async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "wiki-legacy-"));

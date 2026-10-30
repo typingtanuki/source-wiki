@@ -2,7 +2,7 @@
 
 id: "api-reference"
 title: "TypeScript API reference"
-revision: 4
+revision: 6
 trailingNewlines: 0
 quadrant: reference
 ---
@@ -61,4 +61,4 @@ Invalid input raises a Zod validation error before starting a write transaction.
 
 ## `WikiMarkdownSync`
 
-Construct `new WikiMarkdownSync(wiki, rootDirectory)`. `render()` returns all active destination paths and generated Markdown strings without writing. `export()` writes active pages and sections to stable Markdown paths; `import()` validates all files and known revision conflicts before applying changes in one database transaction, then returns changed page/section IDs on success. Export does not prune files. See [Markdown sync](../explanations/markdown-sync.md) for the wire format and conflict details.
+Construct `new WikiMarkdownSync(wiki, rootDirectory)`. `render()` returns all active destination paths and serialized Markdown strings without writing. `export()` validates the complete rendered batch with Biome and verifies frontmatter before writing the original database Markdown to stable paths; it does not rewrite page bodies. `import()` validates all files and known revision conflicts before applying changes in one database transaction, then returns changed page/section IDs on success. Export does not prune files. See [Markdown sync](../explanations/markdown-sync.md) for the wire format and conflict details.

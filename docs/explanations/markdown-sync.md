@@ -2,7 +2,7 @@
 
 id: "markdown-sync"
 title: "Markdown projection and synchronization model"
-revision: 6
+revision: 8
 trailingNewlines: 0
 quadrant: explanation
 ---
@@ -24,7 +24,7 @@ The category folders are `tutorials`, `how-tos`, `reference`, and `explanations`
 
 ## Export
 
-`render()` materializes all active pages and sections as `{file, content}` records without writing. `export()` renders the complete projection in memory, then writes each destination using a unique temporary sibling followed by rename. The generation test passes rendered content through Biome before checking the destination file, so formatter changes are caught before writes. Export is repeatable for unchanged database content and protects an individual file from a partial write. It does not delete files for soft-deleted pages/sections or remove untracked files; inspect obsolete projections manually.
+`render()` materializes all active pages and sections as `{file, content}` records without writing. Before writing any file, `export()` passes every rendered document through Biome in memory. It rejects formatter errors and any formatter change to Source Wiki frontmatter, but preserves the database Markdown instead of rewriting body text; no file is written until the complete batch passes. It then writes each destination using a unique temporary sibling followed by rename. Tests verify serializer/frontmatter compatibility and that a later formatter failure leaves earlier destinations untouched. Export is repeatable for unchanged database content and protects an individual file from a partial write. It does not delete files for soft-deleted pages/sections or remove untracked files; inspect obsolete projections manually.
 
 ## Import
 

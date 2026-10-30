@@ -1,3 +1,4 @@
+import { spawnSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import type { Dirent } from "node:fs";
 import {
@@ -8,6 +9,7 @@ import {
   rm,
   writeFile,
 } from "node:fs/promises";
+import { createRequire } from "node:module";
 import path from "node:path";
 import { z } from "zod";
 import {
@@ -18,6 +20,10 @@ import {
   WikiConflictError,
   WikiNotFoundError,
 } from "./wiki.js";
+
+const biomeExecutable = createRequire(import.meta.url).resolve(
+  "@biomejs/biome/bin/biome",
+);
 
 const headerSchema = z.object({
   id: z.string().min(1).max(191),
@@ -128,6 +134,41 @@ function parseLegacyMarkdown(content: string, file: string, id: string) {
     body: heading ? content.slice(heading[0].length) : content,
   };
 }
+function validateWithBiome(files: Array<{ file: string; content: string }>) {
+  for (const { file, content } of files) {
+    const result = spawnSync(
+      process.execPath,
+      [
+        biomeExecutable,
+        "format",
+        `--stdin-file-path=${path.join(process.cwd(), `.source-wiki-${randomUUID()}.md`)}`,
+      ],
+      {
+        cwd: process.cwd(),
+        encoding: "utf8",
+        input: content,
+        maxBuffer: 5_000_000,
+      },
+    );
+    if (result.error)
+      throw new Error(
+        `Could not run Biome for generated Markdown ${file}: ${result.error.message}`,
+        { cause: result.error },
+      );
+    if (result.status !== 0)
+      throw new Error(
+        `Biome rejected generated Markdown ${file}: ${result.stderr.trim()}`,
+      );
+    const originalFrontmatter = /^---\r?\n[\s\S]*?\r?\n---\r?\n/u.exec(
+      content,
+    )?.[0];
+    const formattedFrontmatter = /^---\r?\n[\s\S]*?\r?\n---\r?\n/u.exec(
+      result.stdout,
+    )?.[0];
+    if (originalFrontmatter !== formattedFrontmatter)
+      throw new Error(`Biome changes Source Wiki frontmatter in ${file}`);
+  }
+}
 
 export class WikiMarkdownSync {
   constructor(
@@ -172,8 +213,9 @@ export class WikiMarkdownSync {
   }
 
   async export() {
-    for (const { file, content } of await this.render())
-      await atomicWrite(file, content);
+    const files = await this.render();
+    validateWithBiome(files);
+    for (const { file, content } of files) await atomicWrite(file, content);
   }
 
   private async readLegacyPages(): Promise<LegacyPage[]> {
