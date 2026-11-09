@@ -29,6 +29,7 @@ const headerSchema = z.object({
   id: z.string().min(1).max(191),
   title: z.string().min(1).max(255),
   revision: z.coerce.number().int().positive(),
+  description: z.string().trim().min(1).max(500).nullable().optional(),
 });
 const quadrants = ["tutorial", "how_to", "reference", "explanation"] as const;
 type Quadrant = (typeof quadrants)[number];
@@ -41,7 +42,13 @@ const quadrantDirectories: Record<Quadrant, string> = {
 };
 
 function serialize(
-  header: { id: string; title: string; revision: number; quadrant?: Quadrant },
+  header: {
+    id: string;
+    title: string;
+    revision: number;
+    quadrant?: Quadrant;
+    description?: string | null;
+  },
   body: string,
 ): string {
   const trailingNewlines = body.match(/\n*$/)?.[0].length ?? 0;
@@ -53,6 +60,8 @@ function serialize(
     `revision: ${header.revision}`,
     `trailingNewlines: ${trailingNewlines}`,
   ];
+  if (header.description)
+    lines.push(`description: ${JSON.stringify(header.description)}`);
   if (header.quadrant) lines.push(`quadrant: ${header.quadrant}`);
   return `${lines.join("\n")}\n---\n\n# ${header.title}\n\n${body.replace(/\n+$/, "")}\n`;
 }
@@ -70,6 +79,9 @@ function parse(content: string) {
     values[pair[1]] = pair[2];
   }
   const header = headerSchema.parse({
+    ...(values.description !== undefined
+      ? { description: JSON.parse(values.description) }
+      : {}),
     id: JSON.parse(values.id ?? "null"),
     title: JSON.parse(values.title ?? "null"),
     revision: values.revision,
@@ -191,6 +203,7 @@ export class WikiMarkdownSync {
             title: page.title,
             revision: page.revision,
             quadrant: page.quadrant,
+            description: page.description,
           },
           page.body,
         ),
@@ -507,11 +520,16 @@ export class WikiMarkdownSync {
     return this.wiki.transaction(async (wiki) => {
       for (const { quadrant, data, sections } of pages) {
         const page = await wiki.queryPage(data.id);
+        const descriptionChanged =
+          page &&
+          data.description !== undefined &&
+          page.description !== data.description;
         const pageChanged =
           page &&
           (page.title !== data.title ||
             page.quadrant !== quadrant ||
-            page.body !== data.body);
+            page.body !== data.body ||
+            descriptionChanged);
         if (page && page.revision !== data.revision && pageChanged)
           throw new WikiConflictError(data.id);
         const missingSections = sections.filter(
@@ -549,6 +567,10 @@ export class WikiMarkdownSync {
       const changed: string[] = [];
       for (const { quadrant, file, data, sections } of pages) {
         const page = await wiki.queryPage(data.id);
+        const descriptionChanged =
+          page &&
+          data.description !== undefined &&
+          page.description !== data.description;
         if (!page) {
           if ((await wiki.history(data.id)).length)
             throw new WikiNotFoundError(data.id);
@@ -557,6 +579,9 @@ export class WikiMarkdownSync {
             title: data.title,
             quadrant,
             body: data.body,
+            ...(data.description !== undefined
+              ? { description: data.description }
+              : {}),
             message: `Imported from ${file}`,
           });
           changed.push(data.id);
@@ -564,13 +589,15 @@ export class WikiMarkdownSync {
           if (
             page.title !== data.title ||
             page.quadrant !== quadrant ||
-            page.body !== data.body
+            page.body !== data.body ||
+            descriptionChanged
           )
             throw new WikiConflictError(data.id);
         } else if (
           page.title !== data.title ||
           page.quadrant !== quadrant ||
-          page.body !== data.body
+          page.body !== data.body ||
+          descriptionChanged
         ) {
           await wiki.updatePage({
             id: page.id,
@@ -578,6 +605,9 @@ export class WikiMarkdownSync {
             title: data.title,
             quadrant,
             body: data.body,
+            ...(data.description !== undefined
+              ? { description: data.description }
+              : {}),
             message: `Imported from ${file}`,
           });
           changed.push(page.id);

@@ -1,24 +1,14 @@
 import { buildPrimeGuide } from "./prime-guide.js";
 import type { Wiki } from "./wiki.js";
 
-export type PrimeSection = {
-  id: string;
-  title: string;
-  revision: number;
-  body: string;
-};
-
 export type PrimePage = {
-  id: string;
   title: string;
   quadrant: string;
-  revision: number;
-  body: string;
-  sections: PrimeSection[];
+  description?: string;
 };
 
 export type PrimeReport = {
-  version: 1;
+  version: 2;
   guide: string;
   pages: PrimePage[];
 };
@@ -27,26 +17,13 @@ export async function buildPrimeReport(
   wiki: Wiki,
   technologies: readonly string[] = [],
 ): Promise<PrimeReport> {
-  const summaries = await wiki.searchPages();
-  const pages: PrimePage[] = [];
-  for (const summary of summaries) {
-    const page = await wiki.queryPage(summary.id);
-    if (!page) continue;
-    pages.push({
-      id: page.id,
-      title: page.title,
-      quadrant: page.quadrant,
-      revision: page.revision,
-      body: page.body,
-      sections: page.sections.map((section) => ({
-        id: section.id,
-        title: section.title,
-        revision: section.revision,
-        body: section.body,
-      })),
-    });
-  }
-  return { version: 1, guide: buildPrimeGuide(technologies), pages };
+  const summaries = await wiki.searchPageSummaries();
+  const pages = summaries.map(({ title, quadrant, description }) => ({
+    title,
+    quadrant,
+    ...(description ? { description } : {}),
+  }));
+  return { version: 2, guide: buildPrimeGuide(technologies), pages };
 }
 
 export function renderPrimeMarkdown(report: PrimeReport): string {
@@ -66,28 +43,13 @@ export function renderPrimeMarkdown(report: PrimeReport): string {
   }
 
   lines.push(
-    `Complete snapshot of ${report.pages.length} active wiki page(s), including all active section content.`,
+    `Summary of ${report.pages.length} active wiki page(s); read a page for its complete content.`,
     "",
   );
   for (const page of report.pages) {
     lines.push(
-      `## ${inline(page.title)} (${inline(page.id)})`,
-      "",
-      `Quadrant: ${page.quadrant} | Revision: ${page.revision}`,
-      "",
-      page.body,
-      "",
+      `- **${inline(page.quadrant)}** — ${inline(page.title)}${page.description ? `: ${inline(page.description)}` : ""}`,
     );
-    for (const section of page.sections) {
-      lines.push(
-        `### ${inline(section.title)} (${inline(section.id)})`,
-        "",
-        `Revision: ${section.revision}`,
-        "",
-        section.body,
-        "",
-      );
-    }
   }
   return lines.join("\n").trimEnd();
 }

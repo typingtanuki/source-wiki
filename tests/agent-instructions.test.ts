@@ -26,6 +26,9 @@ describe("managed Source Wiki agent instructions", () => {
     expect(first).toContain("source-wiki init [technology ...]");
     expect(first).toContain("technology-hint list stored in Dolt");
     expect(first).toContain("no names to clear the list");
+    expect(first).toContain(
+      "Include a short description when creating or updating a page",
+    );
     await updateAgentInstructions(root);
     const second = await readFile(agentsPath, "utf8");
     expect(second).toBe(first);

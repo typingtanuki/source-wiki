@@ -78,4 +78,32 @@ describe("wiki input validation", () => {
       }).success,
     ).toBe(true);
   });
+
+  it("accepts optional descriptions and supports clearing one", () => {
+    expect(
+      createPageSchema.parse({
+        id: "guide",
+        title: "Guide",
+        quadrant: "tutorial",
+        body: "Content",
+        description: "  Short summary.  ",
+      }).description,
+    ).toBe("Short summary.");
+    expect(
+      createPageSchema.safeParse({
+        id: "guide",
+        title: "Guide",
+        quadrant: "tutorial",
+        body: "Content",
+        description: " ",
+      }).success,
+    ).toBe(false);
+    expect(
+      updatePageSchema.safeParse({
+        id: "guide",
+        expectedRevision: 1,
+        description: null,
+      }).success,
+    ).toBe(true);
+  });
 });

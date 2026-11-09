@@ -159,11 +159,23 @@ describe("embedded Dolt/Prisma integration", () => {
       body: "Second",
       actor: "test",
     });
+    await wiki.updatePage({
+      id: pageId,
+      expectedRevision: 3,
+      description: "Updated integration fixture summary.",
+      actor: "test",
+    });
     const result = await wiki.queryPage(pageId);
-    expect(result?.sections[0]).toMatchObject({
-      id: "setup",
-      revision: 2,
-      body: "Second",
+    expect(result).toMatchObject({
+      description: "Updated integration fixture summary.",
+      revision: 4,
+      sections: [
+        {
+          id: "setup",
+          revision: 2,
+          body: "Second",
+        },
+      ],
     });
     const history = await wiki.history(pageId);
     expect(history.map(({ operation, target }) => [operation, target])).toEqual(
@@ -171,7 +183,12 @@ describe("embedded Dolt/Prisma integration", () => {
         ["create", "page"],
         ["create", "section"],
         ["update", "section"],
+        ["update", "page"],
       ],
+    );
+    expect(history[0]?.description).toBeNull();
+    expect(history[3]?.description).toBe(
+      "Updated integration fixture summary.",
     );
     await client.$executeRaw`UPDATE Edit SET createdAt = ${new Date("2026-01-01T00:00:00.000Z")} WHERE pageId = ${pageId}`;
     const tiedHistory = await wiki.history(pageId);
@@ -184,7 +201,8 @@ describe("embedded Dolt/Prisma integration", () => {
     wiki = new Wiki(db);
     expect(await wiki.queryPage(pageId)).toMatchObject({
       title: "Integration test",
-      revision: 3,
+      description: "Updated integration fixture summary.",
+      revision: 4,
     });
   });
 });

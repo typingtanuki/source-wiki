@@ -30,6 +30,7 @@ model Page {
   title     String      @db.VarChar(255)
   quadrant  Quadrant
   body      String      @db.LongText
+  description String?      @db.VarChar(500)
   revision  Int         @default(1)
   createdAt DateTime    @default(now())
   updatedAt DateTime    @updatedAt
@@ -63,6 +64,7 @@ model Edit {
   operation   EditOperation
   revision    Int
   title       String        @db.VarChar(255)
+  description String?      @db.VarChar(500)
   quadrant    Quadrant
   body        String?       @db.LongText
   sectionTitle String?      @db.VarChar(255)

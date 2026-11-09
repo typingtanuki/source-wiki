@@ -2,7 +2,7 @@
 
 id: "markdown-sync"
 title: "Markdown projection and synchronization model"
-revision: 8
+revision: 9
 trailingNewlines: 0
 quadrant: explanation
 ---
@@ -20,7 +20,7 @@ For each active page, export writes:
 <root>/<category>/<page-id>/<section-id>.md
 ```
 
-The category folders are `tutorials`, `how-tos`, `reference`, and `explanations`, mapped from the four stored quadrants. Frontmatter uses JSON-quoted `id` and `title`, `revision`, and `trailingNewlines`; page frontmatter also includes `quadrant`. A blank line follows the opening `---` delimiter so Biome's Markdown formatter preserves the metadata layout. Section frontmatter omits `quadrant`. An H1 must match the frontmatter title when present. Remaining file text is the Markdown body. The trailing-newline count preserves the body's final newline state across an export/import round trip.
+The category folders are `tutorials`, `how-tos`, `reference`, and `explanations`, mapped from the four stored quadrants. Frontmatter uses JSON-quoted `id` and `title`, `revision`, and `trailingNewlines`; page frontmatter also includes `quadrant` and includes a JSON-quoted `description` when set. Omitted descriptions preserve existing values on import; explicit `description: null` clears one. A blank line follows the opening `---` delimiter so Biome's Markdown formatter preserves the metadata layout. Section frontmatter omits `quadrant`. An H1 must match the frontmatter title when present. Remaining file text is the Markdown body. The trailing-newline count preserves the body's final newline state across an export/import round trip.
 
 ## Export
 

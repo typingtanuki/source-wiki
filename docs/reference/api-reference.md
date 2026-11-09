@@ -2,7 +2,7 @@
 
 id: "api-reference"
 title: "TypeScript API reference"
-revision: 6
+revision: 7
 trailingNewlines: 0
 quadrant: reference
 ---
@@ -31,20 +31,21 @@ try {
 
 - `queryPage(id)` validates the ID and returns an active page with active sections ordered by creation time, or `null`. Deleted pages and sections are omitted.
 - `searchPages(query = "")` trims the query and returns active pages ordered by quadrant and then ID. A nonempty query is a substring search over ID, title, or body. Sections are not included.
+- `searchPageSummaries()` returns only each active page's title, quadrant, and optional description; prime uses this projection without loading page bodies.
 - `history(pageId)` validates the page ID and returns all associated `Edit` rows ordered by creation time, then edit ID. The ID tie-break is deterministic but does not imply chronological order for edits with equal timestamps. It works for soft-deleted pages.
 
 ## `Wiki` mutations
 
 | Method | Required fields | Result |
 | --- | --- | --- |
-| `createPage(input)` | `id`, `title`, `quadrant`, `body` | Created Prisma `Page`, revision 1. |
-| `updatePage(input)` | `id`, `expectedRevision`, at least one of `title`, `quadrant`, `body` | Updated `Page`, revision incremented. |
+| `createPage(input)` | `id`, `title`, `quadrant`, `body`; optional `description` | Created Prisma `Page`, revision 1. |
+| `updatePage(input)` | `id`, `expectedRevision`, and at least one of `title`, `quadrant`, `body`, `description` | Updated `Page`, revision incremented. |
 | `deletePage(input)` | `id`, `expectedRevision` | `{ id, revision }`; soft delete and revision increment. |
 | `createSection(input)` | `pageId`, `id`, `title`, `body` | Created Prisma `Section`, revision 1; parent page revision increments. |
 | `updateSection(input)` | `pageId`, `id`, `expectedRevision`, at least one of `title`, `body` | Updated `Section`; section and parent revisions increment. |
 | `deleteSection(input)` | `pageId`, `id`, `expectedRevision` | `{ id, revision }`; section soft-deleted and both revisions increment. |
 
-All mutation payloads may include `actor` and `message`. The resulting `Edit` row captures the operation and a content snapshot in the same Prisma transaction. For section edits, the parent page title/quadrant and section title/body are recorded. Page and section deletes preserve content in the edit snapshot.
+All mutation payloads may include `actor` and `message`. The resulting `Edit` row captures the operation and a content snapshot in the same Prisma transaction. For section edits, the parent page title/quadrant/description and section title/body are recorded. Page edits snapshot the description with other page fields. Page and section deletes preserve content in the edit snapshot.
 
 ## Validation and errors
 
@@ -52,7 +53,7 @@ The exported Zod schemas are also usable directly with `.parse` or `.safeParse`:
 
 - IDs: 1–191 ASCII characters; start with a letter/digit, then letters, digits, `.`, `_`, or `-`.
 - Titles: trimmed, 1–255 characters with no CR or LF line breaks.
-- Bodies: up to 1,000,000 characters; an empty body is allowed.
+- Bodies: up to 1,000,000 characters; an empty body is allowed. Descriptions: optional, trimmed, non-empty when supplied, up to 500 characters; `null` clears a description on update.
 - Revisions: positive integer. `expectedRevision` is mandatory on updates and deletes.
 - Actor: optional, maximum 191 characters. Message: optional, maximum 1,000.
 - Quadrant: `tutorial`, `how_to`, `reference`, or `explanation`.

@@ -10,6 +10,7 @@ const page = {
   id: "getting-started",
   title: "Getting started",
   quadrant: "tutorial" as const,
+  description: "A concise setup summary.",
   body: "Run the tool.",
   revision: 1,
   sections: [],
@@ -90,15 +91,27 @@ describe("Markdown sync", () => {
     const exporter = new WikiMarkdownSync(api as unknown as Wiki, root);
     await exporter.export();
     const file = path.join(root, "tutorials", "getting-started.md");
+    expect(await readFile(file, "utf8")).toContain(
+      'description: "A concise setup summary."',
+    );
     expect(await readFile(file, "utf8")).toContain("revision: 1\n");
+    const original = await readFile(file, "utf8");
     await writeFile(
       file,
-      (await readFile(file, "utf8")).replace("Run the tool.", "Use the tool."),
+      original
+        .replace("Run the tool.", "Use the tool.")
+        .replace(
+          'description: "A concise setup summary."',
+          'description: "A revised setup summary."',
+        ),
     );
     expect(
       await new WikiMarkdownSync(api as unknown as Wiki, root).import(),
     ).toEqual(["getting-started"]);
     expect((await api.queryPage())?.body).toBe("Use the tool.");
+    expect((await api.queryPage())?.description).toBe(
+      "A revised setup summary.",
+    );
   });
   it("renders frontmatter that Biome formats unchanged before export writes it", async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));

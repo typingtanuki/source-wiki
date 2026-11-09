@@ -2,21 +2,21 @@
 
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 13
+revision: 14
 trailingNewlines: 0
 quadrant: reference
 ---
 
 # CLI and input reference
 
-The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package exposes `source-wiki`. Install it locally for testing with `pnpm deploy:global`. Run `source-wiki init [technology ...]` to initialize the current project's local database, update managed agent instructions in `AGENTS.md`, and replace the complete technology-hint list stored in Dolt. For example, `source-wiki init typescript java` enables both supported technology-specific hint sets; rerunning with no names clears the list. Other technology names are retained but add no specialized prime hints unless the tool supports them. `source-wiki prime` prints all active pages and sections as Markdown or JSON for agent context. Page and section content is authored through CLI mutation commands; `source-wiki generate` renders it under `docs/`, mapping `tutorial` → `tutorials/`, `how_to` → `how-tos/`, `reference` → `reference/`, and `explanation` → `explanations/`. Do not edit generated Markdown directly. `source-wiki update` imports Markdown carrying Source Wiki metadata. For legacy documents without Source Wiki frontmatter, use `source-wiki update --legacy --dry-run [docs-directory]` to preview inferred pages and sections before applying them with `source-wiki update --legacy [docs-directory]`. Neither mode is normal page authoring. The database is under `.dolt/` in the project root, or `DOLT_DATA_DIR` when set.
+The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package exposes `source-wiki`. Install it locally for testing with `pnpm deploy:global`. Run `source-wiki init [technology ...]` to initialize the current project's local database, update managed agent instructions in `AGENTS.md`, and replace the complete technology-hint list stored in Dolt. For example, `source-wiki init typescript java` enables both supported technology-specific hint sets; rerunning with no names clears the list. Other technology names are retained but add no specialized prime hints unless the tool supports them. `source-wiki prime` migrates the local database if needed and prints only each active page's quadrant, title, and optional short description; page and section content is omitted in Markdown and JSON. Page and section content is authored through CLI mutation commands; `source-wiki generate` renders it under `docs/`, mapping `tutorial` → `tutorials/`, `how_to` → `how-tos/`, `reference` → `reference/`, and `explanation` → `explanations/`. Do not edit generated Markdown directly. `source-wiki update` imports Markdown carrying Source Wiki metadata. For legacy documents without Source Wiki frontmatter, use `source-wiki update --legacy --dry-run [docs-directory]` to preview inferred pages and sections before applying them with `source-wiki update --legacy [docs-directory]`. Neither mode is normal page authoring. The database is under `.dolt/` in the project root, or `DOLT_DATA_DIR` when set.
 
 ## Commands
 
 | Command | Arguments | Behavior |
 | --- | --- | --- |
 | `init` | `[technology ...]` | Initialize the current project's local Dolt database, apply migrations, and replace the configured technology list in Dolt. No names clears the list. Adds or updates a managed Source Wiki block in `AGENTS.md`. |
-| `prime` | `[--json]` | Requires an initialized database. Print all active pages and sections, including complete Markdown bodies, for agent context. |
+| `prime` | `[--json]` | Migrates the initialized database if needed. Print only each active page's quadrant, title, and optional short description; omit page and section bodies. |
 | `generate` | `[output-directory]` | Requires an initialized database. Export active pages and sections as Markdown; defaults to `./docs/`. Does not scan source files or create wiki content. |
 | `update` | `[--legacy] [--dry-run] [docs-directory]` | Import Markdown then export the normalized projection; defaults to `./docs` and accepts a project root containing `docs/`. `--legacy` infers IDs from filenames and titles from H1 headings (or filenames) for metadata-free docs. `--dry-run` previews the create/update plan without database or filesystem writes and requires `--legacy`. |
 | `setup` | none | Legacy name for database initialization and migration. |
@@ -41,8 +41,8 @@ source-wiki prime
 source-wiki prime --json
 source-wiki list
 source-wiki read first-steps
-source-wiki add '{"id":"release-notes","title":"Release notes","quadrant":"reference","body":"Version 1."}'
-source-wiki update-page '{"id":"release-notes","expectedRevision":1,"body":"Version 1.1."}'
+source-wiki add '{"id":"release-notes","title":"Release notes","quadrant":"reference","body":"Version 1.","description":"A concise record of project releases."}'
+source-wiki update-page '{"id":"release-notes","expectedRevision":1,"body":"Version 1.1.","description":"Tracks published release changes."}'
 source-wiki delete release-notes
 source-wiki generate
 # preview metadata-free legacy Markdown without applying changes
@@ -57,7 +57,7 @@ pnpm wiki update-section '{"pageId":"first-steps","id":"verify","expectedRevisio
 pnpm wiki delete-section first-steps verify 2
 ```
 
-Use `source-wiki help <command>` or `<command> --help` for command-specific usage; `--help` and `-h` are recognized command flags. Unknown flags fail instead of becoming path/argument values. `prime` prepends Source Wiki commands and a **normative documentation checklist**. It distinguishes requirements for every project from requirements triggered by an API, CLI, shell scripts, database, build, or CI/CD workflow. This project has a TypeScript API, CLI, shell build script, embedded database, build, and CI workflow, so those conditional references/how-tos apply. It requires a directory-purpose repository map (not a per-file list) and a project-specific Mermaid C4 system-context diagram; its Mermaid syntax template is explicitly illustrative and does not satisfy that requirement. `prime --json` includes the same guide in its `guide` field. Active page and section content follows; deleted content remains available through `history` but is not current context. `generate` exports database state to Markdown without importing files or scanning source. Prime includes active pages from the current project's local wiki, not static project facts from the Source Wiki tool's own repository. The guide requires verifying claims against this repository and its manifests, lockfiles, toolchain pins, workflows, code, and history before reusing or adding them. Use `update` only for explicit imports; normal page authoring uses CLI mutations.
+Use `source-wiki help <command>` or `<command> --help` for command-specific usage; `--help` and `-h` are recognized command flags. Unknown flags fail instead of becoming path/argument values. `prime` prepends Source Wiki commands and a **normative documentation checklist**. It distinguishes requirements for every project from requirements triggered by an API, CLI, shell scripts, database, build, or CI/CD workflow. This project has a TypeScript API, CLI, shell build script, embedded database, build, and CI workflow, so those conditional references/how-tos apply. It requires a directory-purpose repository map (not a per-file list) and a project-specific Mermaid C4 system-context diagram; its Mermaid syntax template is explicitly illustrative and does not satisfy that requirement. `prime --json` includes the same guide in its `guide` field. The page list contains only quadrant, title, and optional description; read a page for full content.  deleted content remains available through `history` but is not current context. `generate` exports database state to Markdown without importing files or scanning source. Prime includes active pages from the current project's local wiki, not static project facts from the Source Wiki tool's own repository. The guide requires verifying claims against this repository and its manifests, lockfiles, toolchain pins, workflows, code, and history before reusing or adding them. Use `update` only for explicit imports; normal page authoring uses CLI mutations.
 
 JSON is one shell argument. The examples use POSIX single-quote syntax; in shells with different quoting rules, pass equivalent JSON. `pnpm db:migrate` is an alias for setup/migration application, not a Prisma network migration command. See [Schema migrations](../how-tos/schema-migrations.md).
 

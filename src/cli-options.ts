@@ -23,7 +23,7 @@ Initialize the current project's local wiki database, update managed agent instr
   setup: `Usage: source-wiki setup
 Legacy alias for initializing and migrating the local wiki database.`,
   prime: `Usage: source-wiki prime [--json]
-Print the active wiki pages and Source Wiki authoring guidance for agent context.`,
+Migrate the initialized local database if needed, then print each active page's quadrant, name, and optional short description with authoring guidance. Page and section bodies are omitted.`,
   list: `Usage: source-wiki list [search-text]
 List active pages; an optional term searches page IDs, titles, and bodies.`,
   read: `Usage: source-wiki read <page-id>
@@ -31,15 +31,15 @@ Print an active page and its sections.`,
   get: `Usage: source-wiki get <page-id>
 Alias for read.`,
   add: `Usage: source-wiki add '<page-json>'
-Create a page. JSON fields: id, title, quadrant, body.`,
+Create a page. JSON fields: id, title, quadrant, body, and optional description.`,
   "create-page": `Usage: source-wiki create-page '<page-json>'
-Alias for add. JSON fields: id, title, quadrant, body.`,
+Alias for add. JSON fields: id, title, quadrant, body, and optional description.`,
   delete: `Usage: source-wiki delete <page-id>
 Soft-delete an active page using its current revision.`,
   "delete-page": `Usage: source-wiki delete-page '<page-json>'
 Soft-delete a page using JSON fields id and expectedRevision.`,
   "update-page": `Usage: source-wiki update-page '<page-json>'
-Update a page using JSON fields id, expectedRevision, and at least one changed field.`,
+Update a page using JSON fields id, expectedRevision, and at least one changed field; description is optional.`,
   generate: `Usage: source-wiki generate [output-directory]
 Render active wiki pages and sections as Markdown; defaults to ./docs.`,
   update: `Usage: source-wiki update [--legacy] [--dry-run] [docs-directory]

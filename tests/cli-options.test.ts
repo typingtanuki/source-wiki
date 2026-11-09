@@ -21,6 +21,13 @@ describe("CLI command options", () => {
     expect(help).toContain("No technologies clears");
   });
 
+  it("documents migration and concise summaries in prime help", () => {
+    const help = getHelpText("prime");
+    expect(help).toContain("Migrate the initialized local database if needed");
+    expect(help).toContain("optional short description");
+    expect(help).toContain("Page and section bodies are omitted");
+  });
+
   it("rejects unknown flags and dry-run without legacy mode", () => {
     expect(() => validateFlags("update", ["--wat"])).toThrow(
       "Unknown flag for update: --wat",

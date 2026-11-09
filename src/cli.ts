@@ -85,6 +85,7 @@ async function main(args: string[]) {
     if (rest.length > 1 || (rest.length === 1 && rest[0] !== "--json"))
       throw new Error("prime accepts only the optional --json flag");
     await requireInitializedDatabase();
+    await setupLocalDolt();
     const db = createPrismaClient();
     try {
       const technologies = await getProjectTechnologies(db);

@@ -6,46 +6,50 @@ import {
 } from "../src/prime.js";
 import type { Wiki } from "../src/wiki.js";
 
-const page = {
-  id: "getting-started",
-  title: "Getting started",
-  quadrant: "tutorial",
-  revision: 3,
-  body: "Install the tool and initialize the database.",
-  sections: [
-    {
-      id: "verify",
-      title: "Verify setup",
-      revision: 2,
-      body: "Run the test suite.",
-    },
-  ],
-};
-
 describe("wiki prime context", () => {
-  it("renders every active page and section with metadata and complete content", async () => {
+  it("lists only page quadrants, names, and available descriptions", async () => {
+    const summaries = [
+      {
+        title: "Getting started",
+        quadrant: "tutorial",
+        description: "Install and initialize the tool.",
+      },
+      { title: "API reference", quadrant: "reference", description: null },
+    ];
     const wiki = {
-      searchPages: async () => [{ id: page.id }],
-      queryPage: async () => page,
+      searchPageSummaries: async () => summaries,
     } as unknown as Wiki;
 
     const report = await buildPrimeReport(wiki);
     const markdown = renderPrimeMarkdown(report);
     const json = renderPrimeJson(report);
 
-    expect(report.pages).toHaveLength(1);
-    expect(markdown).toContain("Getting started (getting-started)");
-    expect(markdown).toContain("Install the tool and initialize the database.");
-    expect(markdown).toContain("Verify setup (verify)");
-    expect(markdown).toContain("Run the test suite.");
-    expect(json).toContain('"revision": 2');
-    expect(json).toContain("Run the test suite.");
+    expect(report.pages).toEqual([
+      {
+        title: "Getting started",
+        quadrant: "tutorial",
+        description: "Install and initialize the tool.",
+      },
+      { title: "API reference", quadrant: "reference" },
+    ]);
+    expect(markdown).toContain(
+      "- **tutorial** — Getting started: Install and initialize the tool.",
+    );
+    expect(markdown).toContain("- **reference** — API reference");
+    expect(markdown).not.toContain(
+      "Install the tool and initialize the database.",
+    );
+    expect(markdown).not.toContain("Run the test suite.");
+    expect(markdown).not.toContain("getting-started");
+    expect(JSON.parse(json).pages).toEqual(report.pages);
+    expect(json).not.toContain('"body"');
+    expect(json).not.toContain('"sections"');
+    expect(json).not.toContain('"revision"');
   });
 
   it("includes only hints for configured technologies", async () => {
     const wiki = {
-      searchPages: async () => [],
-      queryPage: async () => null,
+      searchPageSummaries: async () => [],
     } as unknown as Wiki;
 
     const typescript = await buildPrimeReport(wiki, ["typescript"]);
@@ -66,8 +70,7 @@ describe("wiki prime context", () => {
 
   it("labels required documentation separately from illustrative Mermaid syntax", async () => {
     const wiki = {
-      searchPages: async () => [],
-      queryPage: async () => null,
+      searchPageSummaries: async () => [],
     } as unknown as Wiki;
     const report = await buildPrimeReport(wiki);
     const markdown = renderPrimeMarkdown(report);
@@ -98,8 +101,7 @@ describe("wiki prime context", () => {
 
   it("includes page workflows, Diataxis conventions, and flowchart C4 guidance", async () => {
     const wiki = {
-      searchPages: async () => [],
-      queryPage: async () => null,
+      searchPageSummaries: async () => [],
     } as unknown as Wiki;
     const report = await buildPrimeReport(wiki);
     const markdown = renderPrimeMarkdown(report);
@@ -110,6 +112,9 @@ describe("wiki prime context", () => {
       "source-wiki read <page-id>",
       "source-wiki add '<json>'",
       "source-wiki update-page '<json>'",
+      "concise, non-empty description",
+      "ask the user for a short description before writing",
+      "Prime page listings contain only each page's quadrant, title, and optional description",
       "source-wiki delete <page-id>",
       "source-wiki create-section",
       "source-wiki update-section",
@@ -157,7 +162,7 @@ describe("wiki prime context", () => {
   });
 
   it("reports an empty wiki clearly", () => {
-    expect(renderPrimeMarkdown({ version: 1, guide: "", pages: [] })).toContain(
+    expect(renderPrimeMarkdown({ version: 2, guide: "", pages: [] })).toContain(
       "No active wiki pages are available",
     );
   });

@@ -20,6 +20,13 @@ const titleSchema = z
   .max(255)
   .refine((title) => !/[\r\n]/.test(title), "Title must be a single line");
 const bodySchema = z.string().max(1_000_000);
+const descriptionSchema = z
+  .string()
+  .trim()
+  .min(1)
+  .max(500)
+  .nullable()
+  .optional();
 const revisionSchema = z.number().int().positive();
 const metadataFields = {
   actor: z.string().max(191).optional(),
@@ -31,6 +38,7 @@ export const createPageSchema = z.object({
   title: titleSchema,
   quadrant: quadrantSchema,
   body: bodySchema,
+  description: descriptionSchema,
   ...metadataFields,
 });
 export const updatePageSchema = z
@@ -40,13 +48,15 @@ export const updatePageSchema = z
     title: titleSchema.optional(),
     quadrant: quadrantSchema.optional(),
     body: bodySchema.optional(),
+    description: descriptionSchema,
     ...metadataFields,
   })
   .refine(
     (value) =>
       value.title !== undefined ||
       value.quadrant !== undefined ||
-      value.body !== undefined,
+      value.body !== undefined ||
+      value.description !== undefined,
     "At least one page field must change",
   );
 export const pageIdSchema = z.object({ id: idSchema });
@@ -137,6 +147,14 @@ export class Wiki {
     });
   }
 
+  async searchPageSummaries() {
+    return this.db.page.findMany({
+      where: { deletedAt: null },
+      select: { title: true, quadrant: true, description: true },
+      orderBy: [{ quadrant: "asc" }, { id: "asc" }],
+    });
+  }
+
   async createPage(input: unknown) {
     const data = createPageSchema.parse(input);
     const { actor, message } = data;
@@ -147,6 +165,7 @@ export class Wiki {
           title: data.title,
           quadrant: data.quadrant,
           body: data.body,
+          description: data.description ?? null,
         },
       });
       await tx.edit.create({
@@ -160,6 +179,7 @@ export class Wiki {
           title: page.title,
           quadrant: page.quadrant,
           body: page.body,
+          description: page.description,
           actor: actor ?? null,
           message: message ?? null,
         },
@@ -186,6 +206,9 @@ export class Wiki {
           ...(data.title !== undefined ? { title: data.title } : {}),
           ...(data.quadrant !== undefined ? { quadrant: data.quadrant } : {}),
           ...(data.body !== undefined ? { body: data.body } : {}),
+          ...(data.description !== undefined
+            ? { description: data.description }
+            : {}),
           revision: { increment: 1 },
         },
       });
@@ -202,6 +225,7 @@ export class Wiki {
           title: page.title,
           quadrant: page.quadrant,
           body: page.body,
+          description: page.description,
           actor: actor ?? null,
           message: message ?? null,
         },
@@ -238,6 +262,7 @@ export class Wiki {
           title: page.title,
           quadrant: page.quadrant,
           body: page.body,
+          description: page.description,
           actor: data.actor ?? null,
           message: data.message ?? null,
         },
@@ -276,6 +301,7 @@ export class Wiki {
           title: page.title,
           quadrant: page.quadrant,
           body: section.body,
+          description: page.description,
           sectionTitle: section.title,
           actor: data.actor ?? null,
           message: data.message ?? null,
@@ -329,6 +355,7 @@ export class Wiki {
           title: page.title,
           quadrant: page.quadrant,
           body: section.body,
+          description: page.description,
           sectionTitle: section.title,
           actor: data.actor ?? null,
           message: data.message ?? null,
@@ -375,6 +402,7 @@ export class Wiki {
           title: page.title,
           quadrant: page.quadrant,
           body: section.body,
+          description: page.description,
           sectionTitle: section.title,
           actor: data.actor ?? null,
           message: data.message ?? null,
