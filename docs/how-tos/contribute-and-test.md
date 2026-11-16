@@ -2,7 +2,7 @@
 
 id: "contribute-and-test"
 title: "Develop, test, and package the project"
-revision: 5
+revision: 6
 trailingNewlines: 0
 description: "Build, test, and package Source Explainer."
 quadrant: how_to
@@ -24,7 +24,7 @@ The build compiles the Go helper for the current host, generates Prisma Client f
 Initialize or update your local schema after build:
 
 ```sh
-pnpm wiki setup
+source-wiki init
 # or
 pnpm db:migrate
 ```

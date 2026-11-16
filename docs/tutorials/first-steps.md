@@ -2,7 +2,7 @@
 
 id: "first-steps"
 title: "Build and use the project wiki"
-revision: 9
+revision: 13
 trailingNewlines: 0
 description: "Install, initialize, and use a project wiki."
 quadrant: tutorial
@@ -44,18 +44,18 @@ The database path defaults to `.dolt/` in the current working directory. Set `DO
 ## First checks
 
 ```sh
-pnpm wiki list
-pnpm wiki get first-steps
-pnpm wiki history first-steps
+source-wiki list
+source-wiki read first-steps
+source-wiki history first-steps
 ```
 
-`list` prints active pages; `get` includes active sections; `history` includes prior edits even when an item is soft-deleted. Commands print JSON to stdout and return a non-zero exit status for errors.
+`list` prints active pages; `read` includes active sections; `history` includes prior edits even when an item is soft-deleted. Commands print JSON to stdout and return a non-zero exit status for errors.
 
 ## Create content
 
 ```sh
-source-wiki add '{"id":"my-first-page","title":"My first page","quadrant":"tutorial","body":"Hello, wiki!","actor":"agent"}'
-pnpm wiki create-section '{"pageId":"my-first-page","id":"setup","title":"Setup","body":"Install the prerequisites."}'
+source-wiki add '{"id":"my-first-page","title":"My first page","quadrant":"tutorial","body":"Hello, wiki!","description":"A small page for first wiki experiments.","actor":"agent"}'
+source-wiki create-section '{"pageId":"my-first-page","id":"setup","title":"Setup","body":"Install the prerequisites."}'
 ```
 
 Every successful content mutation also records an edit-history row in the same Prisma transaction. Updates and deletes require the current revision; see [Maintain the wiki](../how-tos/maintain-wiki.md) before editing shared pages.

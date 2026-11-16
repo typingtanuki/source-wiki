@@ -2,7 +2,7 @@
 
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 21
+revision: 22
 trailingNewlines: 0
 description: "Document CLI commands, including provenance review."
 quadrant: reference
@@ -10,7 +10,7 @@ quadrant: reference
 
 # CLI and input reference
 
-The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package exposes `source-wiki`. Install it locally for testing with `pnpm deploy:global`. Run `source-wiki init [technology ...]` to initialize the current project's local database, update managed agent instructions in `AGENTS.md`, and replace the complete technology-hint list stored in Dolt. For example, `source-wiki init typescript java` enables both supported technology-specific hint sets; rerunning with no names clears the list. Other technology names are retained but add no specialized prime hints unless the tool supports them. `source-wiki prime` migrates the local database if needed and prints only each active page's ID, quadrant, title, and optional short description; page and section content is omitted in Markdown and JSON. Page and section content is authored through CLI mutation commands; `source-wiki generate` renders it under `docs/`, mapping `tutorial` → `tutorials/`, `how_to` → `how-tos/`, `reference` → `reference/`, and `explanation` → `explanations/`. Do not edit generated Markdown directly. `source-wiki update` imports Markdown carrying Source Wiki metadata. For legacy documents without Source Wiki frontmatter, use `source-wiki update --legacy --dry-run [docs-directory]` to preview inferred pages and sections before applying them with `source-wiki update --legacy [docs-directory]`. Neither mode is normal page authoring. The database is under `.dolt/` in the project root, or `DOLT_DATA_DIR` when set.
+After `pnpm build`, use the package CLI `source-wiki <command>`; the repository also provides `pnpm wiki <command>` as a convenience script. Install it locally for testing with `pnpm deploy:global`. Run `source-wiki init [technology ...]` to initialize the current project's local database, update managed agent instructions in `AGENTS.md`, and replace the complete technology-hint list stored in Dolt. For example, `source-wiki init typescript java` enables both supported technology-specific hint sets; rerunning with no names clears the list. Other technology names are retained but add no specialized prime hints unless the tool supports them. `source-wiki prime` migrates the local database if needed and prints only each active page's ID, quadrant, title, and optional short description; page and section content is omitted in Markdown and JSON. Page and section content is authored through CLI mutation commands; `source-wiki generate` renders it under `docs/`, mapping `tutorial` → `tutorials/`, `how_to` → `how-tos/`, `reference` → `reference/`, and `explanation` → `explanations/`. Do not edit generated Markdown directly. `source-wiki update` imports Markdown carrying Source Wiki metadata. For legacy documents without Source Wiki frontmatter, use `source-wiki update --legacy --dry-run [docs-directory]` to preview inferred pages and sections before applying them with `source-wiki update --legacy [docs-directory]`. Neither mode is normal page authoring. The database is under `.dolt/` in the project root, or `DOLT_DATA_DIR` when set.
 
 ## Commands
 
@@ -29,7 +29,7 @@ The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package expo
 | `delete` | `<page-id>` | Soft-delete the page using its current revision; retains history. |
 | `history` | `<page-id>` | All page and section edit rows ordered by timestamp then ID, including soft-deleted content history. |
 | `create-page` | `'<json>'` | Compatibility alias for `add`. |
-| `update-page` | `'<json>'` | Update title/quadrant/body at an expected revision and append history. |
+| `update-page` | `'<json>'` | Update page content at an expected revision; optional description and a complete provenance tuple are supported. Append history. |
 | `delete-page` | `'<json>'` | Soft-delete the page at an expected revision and retain its history. |
 | `create-section` | `'<json>'` | Create a page-scoped section at revision 1; increment the parent page revision. |
 | `update-section` | `'<json>'` | Update a section at its expected revision; increment section and page revisions. |
@@ -55,10 +55,10 @@ source-wiki update --legacy --dry-run docs
 source-wiki update --legacy docs
 # explicit import of externally edited Markdown with Source Wiki metadata
 source-wiki update
-pnpm wiki history first-steps
-pnpm wiki create-section '{"pageId":"first-steps","id":"verify","title":"Verify setup","body":"Run the test suite."}'
-pnpm wiki update-section '{"pageId":"first-steps","id":"verify","expectedRevision":1,"body":"Run pnpm test."}'
-pnpm wiki delete-section first-steps verify 2
+source-wiki history first-steps
+source-wiki create-section '{"pageId":"first-steps","id":"verify","title":"Verify setup","body":"Run the test suite."}'
+source-wiki update-section '{"pageId":"first-steps","id":"verify","expectedRevision":1,"body":"Run pnpm test."}'
+source-wiki delete-section first-steps verify 2
 ```
 
 Use `source-wiki help <command>` or `<command> --help` for command-specific usage; `--help` and `-h` are recognized command flags. Unknown flags fail instead of becoming path/argument values. The prime guide applies a proportionate, risk-based documentation baseline, makes topic requirements conditional on verified capabilities, permits justified not-applicable outcomes, and scales depth to project complexity and risk. It avoids fixed artifact requirements. The guide also documents optional page provenance and the `review` queue. `prime --json` includes the same guide in its `guide` field. The page list contains only quadrant, title, and optional description; read a page for full content. Deleted content remains available through `history` but is not current context. `generate` exports database state to Markdown without importing files or scanning source. Prime includes active pages from the current project's local wiki, not static project facts from the Source Wiki tool's own repository. The guide requires verifying claims against this repository and its manifests, lockfiles, toolchain pins, workflows, code, and history before reusing or adding them. Use `update` only for explicit imports; normal page authoring uses CLI mutations.

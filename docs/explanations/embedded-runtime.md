@@ -2,7 +2,7 @@
 
 id: "embedded-runtime"
 title: "Embedded Dolt and Prisma runtime"
-revision: 3
+revision: 4
 trailingNewlines: 0
 description: "Explain the embedded Dolt and Prisma runtime."
 quadrant: explanation
@@ -34,4 +34,4 @@ One Prisma client owns one helper process. Do not concurrently open a data direc
 
 The helper is built from `embedded/` by `scripts/build-embedded-dolt.sh`. Builds require Go 1.26.5+, `pkg-config`, and ICU development headers/libraries; cgo links ICU shared libraries that must be compatible at runtime. Build on the target Linux/macOS amd64/arm64 host. The generated binary is ignored in `vendor/embedded-dolt/` but included in a package build.
 
-`pnpm wiki setup` runs the helper's `init` and `migrate` modes; normal queries run `serve`. Migration bookkeeping is described in [Schema migrations](../how-tos/schema-migrations.md). For the TypeScript API, see [API reference](../reference/api-reference.md).
+`source-wiki init` runs the helper's `init` and `migrate` modes; normal queries run `serve`. Migration bookkeeping is described in [Schema migrations](../how-tos/schema-migrations.md). For the TypeScript API, see [API reference](../reference/api-reference.md).

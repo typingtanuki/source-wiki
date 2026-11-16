@@ -2,7 +2,7 @@
 
 id: "schema-migrations"
 title: "Change and apply database schema migrations"
-revision: 3
+revision: 4
 trailingNewlines: 0
 description: "Create and apply embedded database schema migrations."
 quadrant: how_to
@@ -41,7 +41,7 @@ The migration SQL must be compatible with Dolt's MySQL-compatible engine. Add or
 
 ## What setup does
 
-`pnpm wiki setup`/`pnpm db:migrate` runs two native helper modes:
+`source-wiki init`/`pnpm db:migrate` runs two native helper modes:
 
 1. `init` creates `.dolt/` and the `source_explainer` database if absent.
 2. `migrate` creates `_WikiMigration`, reads migration directories in lexicographic order, applies each unknown `migration.sql`, then records its directory name.

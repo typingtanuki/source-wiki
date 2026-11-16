@@ -2,7 +2,7 @@
 
 id: "maintain-wiki"
 title: "Maintain pages, sections, and Markdown"
-revision: 14
+revision: 15
 trailingNewlines: 0
 description: "Maintain wiki pages, sections, and Markdown projections."
 quadrant: how_to
@@ -10,21 +10,21 @@ quadrant: how_to
 
 # Maintain pages, sections, and Markdown
 
-Use the CLI (`pnpm wiki ...`) or the TypeScript `Wiki` API. Both route mutations through Zod validation, Prisma transactions, optimistic revision checks, and the edit-history table. Treat the revision returned by each read as a concurrency token; never guess or silently retry a stale write.
+Use the `source-wiki` CLI or the TypeScript `Wiki` API. Both route mutations through Zod validation, Prisma transactions, optimistic revision checks, and the edit-history table. Treat the revision returned by each read as a concurrency token; never guess or silently retry a stale write.
 
 ## Page workflow
 
 Read the page and record its current revision:
 
 ```sh
-pnpm wiki get first-steps
+source-wiki read first-steps
 ```
 
-Pass that exact revision to an update or delete. Page updates may change title, quadrant, or body, and must change at least one of those fields. A successful page update increments its revision once and records a snapshot in `Edit`.
+Pass that exact revision to an update or delete. Page updates may change title, quadrant, body, description, or the complete provenance tuple; pass the current revision. A successful page update increments its revision once and records a snapshot in `Edit`.
 
 ```sh
-pnpm wiki update-page '{"id":"first-steps","expectedRevision":4,"body":"Updated Markdown body.","actor":"agent","message":"Clarify setup"}'
-pnpm wiki history first-steps
+source-wiki update-page '{"id":"first-steps","expectedRevision":4,"body":"Updated Markdown body.","actor":"agent","message":"Clarify setup"}'
+source-wiki history first-steps
 ```
 
 Delete is a soft delete: it sets `deletedAt`, increments the page revision, and records the old page content. The page disappears from list/get, but its history remains. Existing section and edit rows are not physically removed.

@@ -2,7 +2,7 @@
 
 id: "api-reference"
 title: "TypeScript API reference"
-revision: 12
+revision: 13
 trailingNewlines: 0
 description: "Document public APIs, mutation contracts, and input validation."
 quadrant: reference
@@ -26,7 +26,7 @@ try {
 }
 ```
 
-`createPrismaClient(dataDirectory?)` takes a filesystem directory, not a connection string. It defaults to `process.env.DOLT_DATA_DIR` or `.dolt` under the current working directory. Run `pnpm wiki setup`/`pnpm db:migrate` before the first query. The Dolt database within the directory is fixed as `source_explainer`. Each client owns one helper process; do not have separate clients/processes concurrently open the same data directory.
+`createPrismaClient(dataDirectory?)` takes a filesystem directory, not a connection string. It defaults to `process.env.DOLT_DATA_DIR` or `.dolt` under the current working directory. Run `source-wiki init`/`pnpm db:migrate` before the first query. The Dolt database within the directory is fixed as `source_explainer`. Each client owns one helper process; do not have separate clients/processes concurrently open the same data directory.
 
 ## `Wiki` reads
 
