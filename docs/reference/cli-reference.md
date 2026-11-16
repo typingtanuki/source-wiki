@@ -2,7 +2,7 @@
 
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 17
+revision: 18
 trailingNewlines: 0
 description: "Document CLI commands, inputs, outputs, and failures."
 quadrant: reference
@@ -18,6 +18,7 @@ The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package expo
 | --- | --- | --- |
 | `init` | `[technology ...]` | Initialize the current project's local Dolt database, apply migrations, and replace the configured technology list in Dolt. No names clears the list. Adds or updates a managed Source Wiki block in `AGENTS.md`. |
 | `prime` | `[--json]` | Migrates the initialized database if needed. Print only each active page's ID, quadrant, title, and optional short description; omit page and section bodies. |
+| `audit` | `[project-directory]` | Read-only check of documentation structure and local links; prints JSON findings and review questions. Defaults to the current project. |
 | `generate` | `[output-directory]` | Requires an initialized database. Export active pages and sections as Markdown; defaults to `./docs/`. Does not scan source files or create wiki content. |
 | `update` | `[--legacy] [--dry-run] [docs-directory]` | Import Markdown then export the normalized projection; defaults to `./docs` and accepts a project root containing `docs/`. `--legacy` infers IDs from filenames and titles from H1 headings (or filenames) for metadata-free docs. `--dry-run` previews the create/update plan without database or filesystem writes and requires `--legacy`. |
 | `setup` | none | Legacy name for database initialization and migration. |
@@ -71,6 +72,10 @@ The implementation validates IDs as 1–191 characters matching `^[A-Za-z0-9][A-
 ## Evidence gathering
 
 The `prime` guide directs authors to inventory entry points and integrations, trace important operations and failures, record evidence and uncertainty, and check examples against the real interface before publishing.
+
+## Documentation audit
+
+Run `source-wiki audit [project-directory]` to inspect the project without modifying its database or files. The JSON report separates deterministic `findings` from `review` questions; it does not certify semantic accuracy or completeness. Resolve applicable findings and review capability-dependent requirements against the project.
 
 ## Quality commands
 

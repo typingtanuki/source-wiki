@@ -3,6 +3,7 @@ const usage = `Usage: source-wiki <command> [options]
 Commands:
   init [technology ...]
   prime [--json]
+  audit [project-directory]
   list [search text]
   read <page-id>
   add '<page-json>'
@@ -24,6 +25,8 @@ Initialize the current project's local wiki database, update managed agent instr
 Legacy alias for initializing and migrating the local wiki database.`,
   prime: `Usage: source-wiki prime [--json]
 Migrate the initialized local database if needed, then print each active page's quadrant, name, and optional short description with authoring guidance. Page and section bodies are omitted.`,
+  audit: `Usage: source-wiki audit [project-directory]
+Audit documentation without modifying files or accessing the database; print a JSON report. Defaults to the current directory.`,
   list: `Usage: source-wiki list [search-text]
 List active pages; an optional term searches page IDs, titles, and bodies.`,
   read: `Usage: source-wiki read <page-id>
@@ -75,6 +78,12 @@ export function validateFlags(command: string, args: string[]) {
     if (!allowed.has(arg))
       throw new Error(`Unknown flag for ${command}: ${arg}`);
   }
+}
+
+export function parseAuditArgs(args: string[]) {
+  if (args.length > 1)
+    throw new Error("audit accepts at most one project directory");
+  return { directory: args[0] };
 }
 
 export function parseUpdateArgs(args: string[]) {

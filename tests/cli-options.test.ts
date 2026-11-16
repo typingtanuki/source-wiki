@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
   getHelpText,
+  parseAuditArgs,
   parseUpdateArgs,
   validateFlags,
 } from "../src/cli-options.js";
@@ -26,6 +27,27 @@ describe("CLI command options", () => {
     expect(help).toContain("Migrate the initialized local database if needed");
     expect(help).toContain("optional short description");
     expect(help).toContain("Page and section bodies are omitted");
+  });
+
+  it("documents the read-only audit command and its default directory", () => {
+    expect(getHelpText()).toContain("audit [project-directory]");
+    const help = getHelpText("audit");
+    expect(help).toContain("Usage: source-wiki audit [project-directory]");
+    expect(help).toContain("without modifying files or accessing the database");
+    expect(help).toContain("JSON report");
+    expect(help).toContain("Defaults to the current directory");
+  });
+
+  it("accepts at most one audit project directory and rejects flags", () => {
+    expect(parseAuditArgs([])).toEqual({ directory: undefined });
+    expect(parseAuditArgs(["project"])).toEqual({ directory: "project" });
+    expect(() => parseAuditArgs(["one", "two"])).toThrow(
+      "audit accepts at most one project directory",
+    );
+    expect(() => validateFlags("audit", ["--json"])).toThrow(
+      "Unknown flag for audit: --json",
+    );
+    expect(() => validateFlags("audit", ["--help"])).not.toThrow();
   });
 
   it("rejects unknown flags and dry-run without legacy mode", () => {

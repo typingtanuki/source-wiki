@@ -2,7 +2,13 @@
 import { access } from "node:fs/promises";
 import { resolve } from "node:path";
 import { updateAgentInstructions } from "./agent-instructions.js";
-import { getHelpText, parseUpdateArgs, validateFlags } from "./cli-options.js";
+import { auditDocumentation } from "./audit.js";
+import {
+  getHelpText,
+  parseAuditArgs,
+  parseUpdateArgs,
+  validateFlags,
+} from "./cli-options.js";
 import { createPrismaClient } from "./client.js";
 import { setupLocalDolt } from "./dolt.js";
 import {
@@ -98,6 +104,15 @@ async function main(args: string[]) {
     } finally {
       await db.$disconnect();
     }
+    return;
+  }
+
+  if (command === "audit") {
+    const { directory } = parseAuditArgs(rest);
+    const report = await auditDocumentation(
+      resolve(process.cwd(), directory ?? "."),
+    );
+    process.stdout.write(`${JSON.stringify(report, null, 2)}\n`);
     return;
   }
 
