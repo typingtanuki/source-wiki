@@ -1,0 +1,37 @@
+{
+  "title": "Revision store conflict, rollback, and recovery",
+  "questions": [
+    {
+      "id": "conflict",
+      "question": "A client reads revision 3, but another update commits revision 4 before the client submits its update with expected revision 3. What happens, and what should the client do before trying again?",
+      "expected": [
+        "The update throws ConflictError reporting expected revision 3 and actual revision 4; the CLI prints the error and exits with status 1.",
+        "The revision check happens before any changes or outbox entries are applied, so the stale update does not commit or publish an event.",
+        "The client should read the current state and reconcile its intended changes before submitting with the current revision; the application does not automatically retry.",
+        "The revision check is intended for a single process at a time and is not a cross-process locking mechanism."
+      ],
+      "evidence": ["store.js#ConflictError", "store.js#RevisionStore.update", "store.js#RevisionStore.transaction", "store.js#RevisionStore.read", "store.js#main"]
+    },
+    {
+      "id": "rollback",
+      "question": "At revision 0 with an empty store, an update sets color to blue and then deletes a missing key. What is persisted and why?",
+      "expected": [
+        "Deleting the missing key throws an error, even though the earlier change was applied to the transaction's in-memory state.",
+        "The transaction callback must return before state is written and renamed, so none of the changes are persisted and the revision remains 0.",
+        "No outbox entry or event is created for this failed update."
+      ],
+      "evidence": ["store.js#RevisionStore.read", "store.js#RevisionStore.transaction", "store.js#RevisionStore.update"]
+    },
+    {
+      "id": "recovery",
+      "question": "An update commits, but writing its event fails. What can an operator do, and what happens if recovery is interrupted after the event file is written but before the outbox is cleared?",
+      "expected": [
+        "The update commits the new values, incremented revision, and outbox entry before attempting event delivery; an event delivery error is returned even though the update is already committed.",
+        "After fixing the filesystem problem, run the recover command for the same directory; it reads pending outbox entries and writes each event to events/<revision>.json.",
+        "Recovery uses exclusive creation and treats an existing event file as already delivered, then removes that revision from the outbox in a transaction; repeating recovery after the interruption clears the entry without rewriting the file.",
+        "An existing event file is trusted without checking its contents, so recovery does not establish that an interrupted or preexisting file is complete or correct."
+      ],
+      "evidence": ["store.js#RevisionStore.update", "store.js#RevisionStore.recover", "store.js#RevisionStore.transaction", "store.js#main"]
+    }
+  ]
+}

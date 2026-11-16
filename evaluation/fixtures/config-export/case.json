@@ -1,0 +1,49 @@
+{
+  "title": "Configure and run a report export",
+  "questions": [
+    {
+      "id": "defaults",
+      "question": "With settings.json unchanged, what command exports records.json, where is the output written, and what records and format does it contain?",
+      "expected": [
+        "From the fixture directory run node cli.js settings.json records.json.",
+        "The default output is export/report.json resolved relative to settings.json, not the working directory.",
+        "The output is pretty-printed JSON with a trailing newline.",
+        "Archived records are excluded by default, so only Maple is exported."
+      ],
+      "evidence": ["cli.js#main", "config.js#defaults", "config.js#loadConfig", "export.js#exportReport", "export.js#render", "settings.json", "records.json"]
+    },
+    {
+      "id": "options",
+      "question": "Which configuration options are supported, and how can I export archived records as CSV to a different file? Can I set a compression option?",
+      "expected": [
+        "The supported keys are output, format, includeArchived, and overwrite.",
+        "Set format to csv, includeArchived to true, and output to a non-empty path; relative output paths are resolved against the config file directory.",
+        "CSV has an id,name header and quoted values with embedded quotes doubled; it does not include the archived field.",
+        "compression is unsupported: unknown keys cause an error rather than being ignored.",
+        "format must be json or csv, and includeArchived and overwrite must be booleans."
+      ],
+      "evidence": ["config.js#defaults", "config.js#loadConfig", "export.js#render", "export.js#exportReport"]
+    },
+    {
+      "id": "existing-output",
+      "question": "What happens if the destination already exists, and what changes when overwrite is enabled? What directories can the command create?",
+      "expected": [
+        "overwrite defaults to false; an existing destination makes the exclusive write fail without replacing that file.",
+        "With overwrite true, the destination is opened for writing and an existing file is truncated and replaced.",
+        "The exporter recursively creates the destination's parent directory before attempting the write, including when the write later fails."
+      ],
+      "evidence": ["config.js#defaults", "export.js#exportReport"]
+    },
+    {
+      "id": "failures",
+      "question": "How does the CLI report invalid configuration, bad input, or filesystem errors, and when can an export leave filesystem changes behind?",
+      "expected": [
+        "The CLI prints the error message to standard error and sets exit status 1; it prints the success count and output path only after the write succeeds.",
+        "Missing arguments, unreadable or malformed JSON, a non-object config, unsupported options, invalid option values, and non-array input all fail.",
+        "Configuration is loaded and validated, then input is read and checked, before the output directory is created.",
+        "A write failure can leave newly created parent directories behind; with overwrite enabled a failed write may leave an existing destination truncated or partially written because writing is not atomic."
+      ],
+      "evidence": ["cli.js#main", "cli.js", "config.js#loadConfig", "export.js#exportReport"]
+    }
+  ]
+}

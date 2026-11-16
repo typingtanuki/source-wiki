@@ -1,0 +1,4 @@
+[
+  { "id": 1, "name": "Maple", "archived": false },
+  { "id": 2, "name": "Oak", "archived": true }
+]
