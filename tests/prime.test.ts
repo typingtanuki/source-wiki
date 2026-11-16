@@ -76,7 +76,7 @@ describe("wiki prime context", () => {
     expect(unsupported.guide).toBe((await buildPrimeReport(wiki)).guide);
   });
 
-  it("labels required documentation separately from illustrative Mermaid syntax", async () => {
+  it("communicates proportionate documentation requirements", async () => {
     const wiki = {
       searchPageSummaries: async () => [],
     } as unknown as Wiki;
@@ -86,28 +86,25 @@ describe("wiki prime context", () => {
 
     for (const requirement of [
       "This checklist is normative.",
-      "Maintain the five lowercase Diataxis directories",
-      "REQUIRED documentation deliverables",
-      "REQUIRED WHEN THE PROJECT EXPOSES AN API",
-      "docs/reference/api.md",
-      "REQUIRED WHEN THE PROJECT HAS A CLI",
-      "task-specific pages in `docs/how-tos/`",
-      "REQUIRED WHEN THE PROJECT HAS SHELL SCRIPTS",
-      "docs/reference/scripts.md",
-      "docs/reference/data-models.md",
-      "docs/reference/repository-map.md",
-      "directory responsibilities and boundaries; do not dump a per-file inventory",
-      "A project-specific C4 system-context diagram is **REQUIRED**",
-      "ILLUSTRATIVE SYNTAX ONLY",
+      "Documentation requirements",
+      "small, evidence-backed baseline for every project",
+      "Scale the documentation set to the project",
+      "do not require a fixed file, directory, feature inventory",
+      "Make requirements conditional on verified capabilities",
+      "may be omitted; when its absence could be ambiguous, state briefly why it is not applicable",
+      "security-, data-loss-, compatibility-, and operationally significant behavior",
+      "illustrative syntax pattern only",
       "flowchart TB",
     ]) {
       expect(markdown).toContain(requirement);
       expect(json).toContain(requirement);
     }
+    expect(markdown).not.toContain("These items apply to every project documentation set");
+    expect(json).not.toContain("These items apply to every project documentation set");
     expect(markdown).toContain("No active wiki pages are available");
   });
 
-  it("includes page workflows, Diataxis conventions, and flowchart C4 guidance", async () => {
+  it("includes page workflows, audience guidance, and illustrative flowchart C4 guidance", async () => {
     const wiki = {
       searchPageSummaries: async () => [],
     } as unknown as Wiki;
@@ -136,27 +133,15 @@ describe("wiki prime context", () => {
       "default output",
       "docs/<category>/<page-id>.md",
       "`tutorial`, `how_to`, `reference`, and `explanation` map to those folders",
-      "Diataxis",
-      "docs/how-tos/",
-      "How-to page structure",
-      "lowercase hyphenated page/section IDs",
-      "Do not use `C4Context`",
-      "docs/reference/dependencies.md",
-      "docs/reference/configuration.md",
-      "docs/reference/cli.md",
-      "docs/reference/database-schema.md",
-      "docs/reference/adr.md",
-      "docs/explanations/feature-list.md",
-      "docs/explanations/features/feature-<slug>.md",
-      "docs/how-tos/build-and-test.md",
-      "docs/reference/ci-cd.md",
-      "docs/reference/source-structure-and-conventions.md",
-      "docs/reference/commit-conventions.md",
-      "Every feature or behavior that is non-standard or unique to this project MUST be explained",
-      "Each explanation MUST start with a `## Overview` section",
-      "detailed and exhaustive explanation",
-      "independent reviewer who has no source-code access",
-      "make informed review comments",
+      "Use tutorials for learning",
+      "Use lowercase folders and hyphenated IDs",
+      "API, CLI, scripts, database, build, CI/CD",
+      "not a fixed deliverable list",
+      "State when a commonly expected capability is absent",
+      "A how-to should give actionable steps and verification",
+      "Depth should match complexity and risk",
+      "Use project-specific diagrams only when they improve understanding",
+      "it is not a required deliverable",
       "Project-context validation",
       "does not infer or copy facts from the Source Wiki tool's own repository",
       "Cross-check package/runtime versions",
