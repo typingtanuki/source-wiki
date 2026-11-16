@@ -2,8 +2,9 @@
 
 id: "maintain-wiki"
 title: "Maintain pages, sections, and Markdown"
-revision: 13
+revision: 14
 trailingNewlines: 0
+description: "Maintain wiki pages, sections, and Markdown projections."
 quadrant: how_to
 ---
 

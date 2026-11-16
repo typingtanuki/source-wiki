@@ -2,8 +2,9 @@
 
 id: "api-reference"
 title: "TypeScript API reference"
-revision: 7
+revision: 8
 trailingNewlines: 0
+description: "Document the public TypeScript API and input contracts."
 quadrant: reference
 ---
 

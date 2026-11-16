@@ -150,7 +150,7 @@ export class Wiki {
   async searchPageSummaries() {
     return this.db.page.findMany({
       where: { deletedAt: null },
-      select: { title: true, quadrant: true, description: true },
+      select: { id: true, title: true, quadrant: true, description: true },
       orderBy: [{ quadrant: "asc" }, { id: "asc" }],
     });
   }

@@ -2,8 +2,9 @@
 
 id: "first-steps"
 title: "Build and use the project wiki"
-revision: 8
+revision: 9
 trailingNewlines: 0
+description: "Install, initialize, and use a project wiki."
 quadrant: tutorial
 ---
 

@@ -2,21 +2,22 @@
 
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 15
+revision: 16
 trailingNewlines: 0
+description: "Document CLI commands, inputs, outputs, and failures."
 quadrant: reference
 ---
 
 # CLI and input reference
 
-The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package exposes `source-wiki`. Install it locally for testing with `pnpm deploy:global`. Run `source-wiki init [technology ...]` to initialize the current project's local database, update managed agent instructions in `AGENTS.md`, and replace the complete technology-hint list stored in Dolt. For example, `source-wiki init typescript java` enables both supported technology-specific hint sets; rerunning with no names clears the list. Other technology names are retained but add no specialized prime hints unless the tool supports them. `source-wiki prime` migrates the local database if needed and prints only each active page's quadrant, title, and optional short description; page and section content is omitted in Markdown and JSON. Page and section content is authored through CLI mutation commands; `source-wiki generate` renders it under `docs/`, mapping `tutorial` → `tutorials/`, `how_to` → `how-tos/`, `reference` → `reference/`, and `explanation` → `explanations/`. Do not edit generated Markdown directly. `source-wiki update` imports Markdown carrying Source Wiki metadata. For legacy documents without Source Wiki frontmatter, use `source-wiki update --legacy --dry-run [docs-directory]` to preview inferred pages and sections before applying them with `source-wiki update --legacy [docs-directory]`. Neither mode is normal page authoring. The database is under `.dolt/` in the project root, or `DOLT_DATA_DIR` when set.
+The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package exposes `source-wiki`. Install it locally for testing with `pnpm deploy:global`. Run `source-wiki init [technology ...]` to initialize the current project's local database, update managed agent instructions in `AGENTS.md`, and replace the complete technology-hint list stored in Dolt. For example, `source-wiki init typescript java` enables both supported technology-specific hint sets; rerunning with no names clears the list. Other technology names are retained but add no specialized prime hints unless the tool supports them. `source-wiki prime` migrates the local database if needed and prints only each active page's ID, quadrant, title, and optional short description; page and section content is omitted in Markdown and JSON. Page and section content is authored through CLI mutation commands; `source-wiki generate` renders it under `docs/`, mapping `tutorial` → `tutorials/`, `how_to` → `how-tos/`, `reference` → `reference/`, and `explanation` → `explanations/`. Do not edit generated Markdown directly. `source-wiki update` imports Markdown carrying Source Wiki metadata. For legacy documents without Source Wiki frontmatter, use `source-wiki update --legacy --dry-run [docs-directory]` to preview inferred pages and sections before applying them with `source-wiki update --legacy [docs-directory]`. Neither mode is normal page authoring. The database is under `.dolt/` in the project root, or `DOLT_DATA_DIR` when set.
 
 ## Commands
 
 | Command | Arguments | Behavior |
 | --- | --- | --- |
 | `init` | `[technology ...]` | Initialize the current project's local Dolt database, apply migrations, and replace the configured technology list in Dolt. No names clears the list. Adds or updates a managed Source Wiki block in `AGENTS.md`. |
-| `prime` | `[--json]` | Migrates the initialized database if needed. Print only each active page's quadrant, title, and optional short description; omit page and section bodies. |
+| `prime` | `[--json]` | Migrates the initialized database if needed. Print only each active page's ID, quadrant, title, and optional short description; omit page and section bodies. |
 | `generate` | `[output-directory]` | Requires an initialized database. Export active pages and sections as Markdown; defaults to `./docs/`. Does not scan source files or create wiki content. |
 | `update` | `[--legacy] [--dry-run] [docs-directory]` | Import Markdown then export the normalized projection; defaults to `./docs` and accepts a project root containing `docs/`. `--legacy` infers IDs from filenames and titles from H1 headings (or filenames) for metadata-free docs. `--dry-run` previews the create/update plan without database or filesystem writes and requires `--legacy`. |
 | `setup` | none | Legacy name for database initialization and migration. |

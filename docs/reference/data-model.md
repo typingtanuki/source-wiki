@@ -2,8 +2,9 @@
 
 id: "data-model"
 title: "Database schema reference"
-revision: 5
+revision: 6
 trailingNewlines: 0
+description: "Describe the database models and relationships."
 quadrant: reference
 ---
 

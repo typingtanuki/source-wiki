@@ -2,8 +2,9 @@
 
 id: "repository-map"
 title: "Repository and module map"
-revision: 4
+revision: 5
 trailingNewlines: 0
+description: "Explain repository directories and module responsibilities."
 quadrant: reference
 ---
 

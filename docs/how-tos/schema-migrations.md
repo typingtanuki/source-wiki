@@ -2,8 +2,9 @@
 
 id: "schema-migrations"
 title: "Change and apply database schema migrations"
-revision: 2
+revision: 3
 trailingNewlines: 0
+description: "Create and apply embedded database schema migrations."
 quadrant: how_to
 ---
 

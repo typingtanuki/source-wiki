@@ -7,14 +7,20 @@ import {
 import type { Wiki } from "../src/wiki.js";
 
 describe("wiki prime context", () => {
-  it("lists only page quadrants, names, and available descriptions", async () => {
+  it("lists page IDs, quadrants, names, and available descriptions", async () => {
     const summaries = [
       {
+        id: "getting-started",
         title: "Getting started",
         quadrant: "tutorial",
         description: "Install and initialize the tool.",
       },
-      { title: "API reference", quadrant: "reference", description: null },
+      {
+        id: "api-reference",
+        title: "API reference",
+        quadrant: "reference",
+        description: null,
+      },
     ];
     const wiki = {
       searchPageSummaries: async () => summaries,
@@ -26,21 +32,23 @@ describe("wiki prime context", () => {
 
     expect(report.pages).toEqual([
       {
+        id: "getting-started",
         title: "Getting started",
         quadrant: "tutorial",
         description: "Install and initialize the tool.",
       },
-      { title: "API reference", quadrant: "reference" },
+      { id: "api-reference", title: "API reference", quadrant: "reference" },
     ]);
     expect(markdown).toContain(
-      "- **tutorial** — Getting started: Install and initialize the tool.",
+      "- **tutorial** — Getting started (`getting-started`): Install and initialize the tool.",
     );
-    expect(markdown).toContain("- **reference** — API reference");
+    expect(markdown).toContain(
+      "- **reference** — API reference (`api-reference`)",
+    );
     expect(markdown).not.toContain(
       "Install the tool and initialize the database.",
     );
     expect(markdown).not.toContain("Run the test suite.");
-    expect(markdown).not.toContain("getting-started");
     expect(JSON.parse(json).pages).toEqual(report.pages);
     expect(json).not.toContain('"body"');
     expect(json).not.toContain('"sections"');
@@ -114,7 +122,7 @@ describe("wiki prime context", () => {
       "source-wiki update-page '<json>'",
       "concise, non-empty description",
       "ask the user for a short description before writing",
-      "Prime page listings contain only each page's quadrant, title, and optional description",
+      "Prime page listings contain each page's ID, quadrant, title, and optional description",
       "source-wiki delete <page-id>",
       "source-wiki create-section",
       "source-wiki update-section",

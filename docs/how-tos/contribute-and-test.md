@@ -2,8 +2,9 @@
 
 id: "contribute-and-test"
 title: "Develop, test, and package the project"
-revision: 4
+revision: 5
 trailingNewlines: 0
+description: "Build, test, and package Source Explainer."
 quadrant: how_to
 ---
 

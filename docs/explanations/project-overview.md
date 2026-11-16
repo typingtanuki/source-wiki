@@ -2,8 +2,9 @@
 
 id: "project-overview"
 title: "Source Explainer project overview"
-revision: 5
+revision: 6
 trailingNewlines: 0
+description: "Introduce Source Explainer, its architecture, and boundaries."
 quadrant: explanation
 ---
 

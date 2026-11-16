@@ -2,8 +2,9 @@
 
 id: "design-and-storage"
 title: "Design and storage model"
-revision: 9
+revision: 10
 trailingNewlines: 0
+description: "Explain the wiki architecture and storage model."
 quadrant: explanation
 ---
 

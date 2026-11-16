@@ -75,7 +75,7 @@ const basePrimeGuide = [
   "## Project-context validation",
   "",
   "Prime includes active pages from the current project's local wiki; it does not infer or copy facts from the Source Wiki tool's own repository. Before adding or repeating project-specific claims, verify them against the current repository. Cross-check package/runtime versions across `package.json`, lockfiles, toolchain pins, and checked-in workflows; when evidence conflicts, report the conflict and omit an unsupported single version. Verify dependency usage from imports/call sites, CI behavior from workflow steps, source conventions from code and lint/compiler configuration, and commit conventions from local history. State when evidence is absent instead of guessing.",
-  "Prime page listings contain only each page's quadrant, title, and optional description; they omit page bodies, sections, IDs, and revisions.",
+  "Prime page listings contain each page's ID, quadrant, title, and optional description; they omit page bodies, sections, and revisions. Read a page by ID before updating it; add concise descriptions to existing pages when missing.",
   "",
   "",
   "## Required C4 diagram syntax",

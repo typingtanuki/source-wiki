@@ -2,8 +2,9 @@
 
 id: "embedded-runtime"
 title: "Embedded Dolt and Prisma runtime"
-revision: 2
+revision: 3
 trailingNewlines: 0
+description: "Explain the embedded Dolt and Prisma runtime."
 quadrant: explanation
 ---
 

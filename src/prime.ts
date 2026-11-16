@@ -2,6 +2,7 @@ import { buildPrimeGuide } from "./prime-guide.js";
 import type { Wiki } from "./wiki.js";
 
 export type PrimePage = {
+  id: string;
   title: string;
   quadrant: string;
   description?: string;
@@ -18,7 +19,8 @@ export async function buildPrimeReport(
   technologies: readonly string[] = [],
 ): Promise<PrimeReport> {
   const summaries = await wiki.searchPageSummaries();
-  const pages = summaries.map(({ title, quadrant, description }) => ({
+  const pages = summaries.map(({ id, title, quadrant, description }) => ({
+    id,
     title,
     quadrant,
     ...(description ? { description } : {}),
@@ -48,7 +50,7 @@ export function renderPrimeMarkdown(report: PrimeReport): string {
   );
   for (const page of report.pages) {
     lines.push(
-      `- **${inline(page.quadrant)}** — ${inline(page.title)}${page.description ? `: ${inline(page.description)}` : ""}`,
+      `- **${inline(page.quadrant)}** — ${inline(page.title)} (\`${inline(page.id)}\`)${page.description ? `: ${inline(page.description)}` : ""}`,
     );
   }
   return lines.join("\n").trimEnd();

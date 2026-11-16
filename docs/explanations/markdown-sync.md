@@ -2,8 +2,9 @@
 
 id: "markdown-sync"
 title: "Markdown projection and synchronization model"
-revision: 9
+revision: 10
 trailingNewlines: 0
+description: "Explain Markdown projection, import, and conflict behavior."
 quadrant: explanation
 ---
 
