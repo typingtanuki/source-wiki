@@ -2,7 +2,7 @@
 
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 16
+revision: 17
 trailingNewlines: 0
 description: "Document CLI commands, inputs, outputs, and failures."
 quadrant: reference
@@ -67,6 +67,10 @@ JSON is one shell argument. The examples use POSIX single-quote syntax; in shell
 Mutation payloads are JSON objects. Required and optional fields, limits, returns, and errors are documented in the [API reference](api-reference.md). Updates/deletes require a positive integer `expectedRevision`. The CLI writes pretty JSON to stdout for non-undefined results; `init` reports the database path, `setup` is silent, and errors go to stderr with a nonzero exit status. A duplicate ID is a database constraint error, not `WikiConflictError`.
 
 The implementation validates IDs as 1–191 characters matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`, trims titles to 1–255 non-whitespace characters without CR/LF, limits Markdown bodies to 1,000,000 characters, and caps optional actor/message strings at 191/1,000 characters. See the [quadrant and identifier reference](cli-reference/quadrant-and-ids.md).
+
+## Evidence gathering
+
+The `prime` guide directs authors to inventory entry points and integrations, trace important operations and failures, record evidence and uncertainty, and check examples against the real interface before publishing.
 
 ## Quality commands
 
