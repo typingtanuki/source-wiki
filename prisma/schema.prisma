@@ -26,17 +26,20 @@ enum EditTarget {
 }
 
 model Page {
-  id        String       @id @db.VarChar(191)
-  title     String      @db.VarChar(255)
-  quadrant  Quadrant
-  body      String      @db.LongText
-  description String?      @db.VarChar(500)
-  revision  Int         @default(1)
-  createdAt DateTime    @default(now())
-  updatedAt DateTime    @updatedAt
-  deletedAt DateTime?
-  sections  Section[]
-  edits     Edit[]
+  id                 String       @id @db.VarChar(191)
+  title              String       @db.VarChar(255)
+  quadrant           Quadrant
+  body               String       @db.LongText
+  description        String?      @db.VarChar(500)
+  sourcePaths        String?      @db.LongText
+  sourceRevision     String?      @db.VarChar(64)
+  verifiedAt         DateTime?
+  revision           Int          @default(1)
+  createdAt          DateTime     @default(now())
+  updatedAt          DateTime     @updatedAt
+  deletedAt          DateTime?
+  sections           Section[]
+  edits              Edit[]
 
   @@index([quadrant, deletedAt])
 }
@@ -64,9 +67,12 @@ model Edit {
   operation   EditOperation
   revision    Int
   title       String        @db.VarChar(255)
-  description String?      @db.VarChar(500)
-  quadrant    Quadrant
-  body        String?       @db.LongText
+  description    String?       @db.VarChar(500)
+  sourcePaths    String?       @db.LongText
+  sourceRevision String?       @db.VarChar(64)
+  verifiedAt     DateTime?
+  quadrant       Quadrant
+  body           String?       @db.LongText
   sectionTitle String?      @db.VarChar(255)
   actor       String?       @db.VarChar(191)
   message     String?       @db.VarChar(1000)

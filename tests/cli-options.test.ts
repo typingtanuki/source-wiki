@@ -38,6 +38,15 @@ describe("CLI command options", () => {
     expect(help).toContain("Defaults to the current directory");
   });
 
+  it("documents the source provenance review queue", () => {
+    expect(getHelpText()).toContain("  review");
+    const help = getHelpText("review");
+    expect(help).toContain(
+      "source files changed since their verification commit",
+    );
+    expect(help).toContain("not evidence that the page is incorrect");
+  });
+
   it("accepts at most one audit project directory and rejects flags", () => {
     expect(parseAuditArgs([])).toEqual({ directory: undefined });
     expect(parseAuditArgs(["project"])).toEqual({ directory: "project" });

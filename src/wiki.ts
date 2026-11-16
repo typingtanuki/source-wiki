@@ -1,6 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
 import type { PrismaClient } from "./generated/prisma/client.js";
+export type PageForReview = {
+  id: string;
+  title: string;
+  sourcePaths: string[];
+  sourceRevision: string;
+  verifiedAt: Date;
+};
 
 export const quadrantSchema = z.enum([
   "tutorial",
@@ -28,19 +35,69 @@ const descriptionSchema = z
   .nullable()
   .optional();
 const revisionSchema = z.number().int().positive();
+const sourcePathsSchema = z
+  .array(
+    z
+      .string()
+      .min(1)
+      .max(500)
+      .refine(
+        (sourcePath) =>
+          !sourcePath.startsWith("/") &&
+          !sourcePath.includes("\\") &&
+          !sourcePath
+            .split("/")
+            .some((part) => part === "." || part === "..") &&
+          !/[\0\r\n]/.test(sourcePath),
+        "Source paths must be project-relative paths",
+      ),
+  )
+  .max(100)
+  .refine((paths) => new Set(paths).size === paths.length, {
+    message: "Source paths must be unique",
+  });
+const sourceRevisionSchema = z
+  .string()
+  .regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i);
+const verifiedAtSchema = z.string().datetime();
+const provenanceFields = {
+  sourcePaths: sourcePathsSchema.nullable().optional(),
+  sourceRevision: sourceRevisionSchema.nullable().optional(),
+  verifiedAt: verifiedAtSchema.nullable().optional(),
+};
 const metadataFields = {
   actor: z.string().max(191).optional(),
   message: z.string().max(1000).optional(),
 };
-
-export const createPageSchema = z.object({
-  id: idSchema,
-  title: titleSchema,
-  quadrant: quadrantSchema,
-  body: bodySchema,
-  description: descriptionSchema,
-  ...metadataFields,
-});
+function hasCompleteProvenance(value: {
+  sourcePaths?: string[] | null | undefined;
+  sourceRevision?: string | null | undefined;
+  verifiedAt?: string | null | undefined;
+}) {
+  const fields = [value.sourcePaths, value.sourceRevision, value.verifiedAt];
+  const present = fields.filter((field) => field !== undefined);
+  return (
+    present.length === 0 ||
+    (present.length === 3 &&
+      (present.every((field) => field === null) ||
+        present.every((field) => field !== null)))
+  );
+}
+const encodeSourcePaths = (paths: string[] | null | undefined) =>
+  paths == null ? null : JSON.stringify(paths);
+const decodeSourcePaths = (paths: string | null) =>
+  paths === null ? null : sourcePathsSchema.parse(JSON.parse(paths));
+export const createPageSchema = z
+  .object({
+    id: idSchema,
+    title: titleSchema,
+    quadrant: quadrantSchema,
+    body: bodySchema,
+    description: descriptionSchema,
+    ...provenanceFields,
+    ...metadataFields,
+  })
+  .refine(hasCompleteProvenance, "Page provenance must be complete");
 export const updatePageSchema = z
   .object({
     id: idSchema,
@@ -49,6 +106,7 @@ export const updatePageSchema = z
     quadrant: quadrantSchema.optional(),
     body: bodySchema.optional(),
     description: descriptionSchema,
+    ...provenanceFields,
     ...metadataFields,
   })
   .refine(
@@ -56,9 +114,13 @@ export const updatePageSchema = z
       value.title !== undefined ||
       value.quadrant !== undefined ||
       value.body !== undefined ||
-      value.description !== undefined,
+      value.description !== undefined ||
+      value.sourcePaths !== undefined ||
+      value.sourceRevision !== undefined ||
+      value.verifiedAt !== undefined,
     "At least one page field must change",
-  );
+  )
+  .refine(hasCompleteProvenance, "Page provenance must be complete");
 export const pageIdSchema = z.object({ id: idSchema });
 export const createSectionSchema = z.object({
   pageId: idSchema,
@@ -120,17 +182,20 @@ export class Wiki {
 
   async queryPage(id: string) {
     const { id: pageId } = pageIdSchema.parse({ id });
-    return this.db.page.findFirst({
+    const page = await this.db.page.findFirst({
       where: { id: pageId, deletedAt: null },
       include: {
         sections: { where: { deletedAt: null }, orderBy: { createdAt: "asc" } },
       },
     });
+    return page
+      ? { ...page, sourcePaths: decodeSourcePaths(page.sourcePaths) }
+      : null;
   }
 
   async searchPages(query = "") {
     const term = query.trim();
-    return this.db.page.findMany({
+    const pages = await this.db.page.findMany({
       where: {
         deletedAt: null,
         ...(term
@@ -145,6 +210,42 @@ export class Wiki {
       },
       orderBy: [{ quadrant: "asc" }, { id: "asc" }],
     });
+    return pages.map((page) => ({
+      ...page,
+      sourcePaths: decodeSourcePaths(page.sourcePaths),
+    }));
+  }
+  async searchPagesForReview(): Promise<PageForReview[]> {
+    const pages = await this.db.page.findMany({
+      where: { deletedAt: null },
+      select: {
+        id: true,
+        title: true,
+        sourcePaths: true,
+        sourceRevision: true,
+        verifiedAt: true,
+      },
+      orderBy: [{ id: "asc" }],
+    });
+    const reviewablePages: PageForReview[] = [];
+    for (const page of pages) {
+      if (
+        page.sourcePaths === null ||
+        page.sourceRevision === null ||
+        page.verifiedAt === null
+      )
+        continue;
+      const sourcePaths = decodeSourcePaths(page.sourcePaths);
+      if (!sourcePaths?.length) continue;
+      reviewablePages.push({
+        id: page.id,
+        title: page.title,
+        sourcePaths,
+        sourceRevision: page.sourceRevision,
+        verifiedAt: page.verifiedAt,
+      });
+    }
+    return reviewablePages;
   }
 
   async searchPageSummaries() {
@@ -165,6 +266,9 @@ export class Wiki {
           title: data.title,
           quadrant: data.quadrant,
           body: data.body,
+          sourcePaths: encodeSourcePaths(data.sourcePaths),
+          sourceRevision: data.sourceRevision ?? null,
+          verifiedAt: data.verifiedAt ? new Date(data.verifiedAt) : null,
           description: data.description ?? null,
         },
       });
@@ -180,11 +284,14 @@ export class Wiki {
           quadrant: page.quadrant,
           body: page.body,
           description: page.description,
+          sourcePaths: page.sourcePaths,
+          sourceRevision: page.sourceRevision,
+          verifiedAt: page.verifiedAt,
           actor: actor ?? null,
           message: message ?? null,
         },
       });
-      return page;
+      return { ...page, sourcePaths: decodeSourcePaths(page.sourcePaths) };
     });
   }
 
@@ -209,6 +316,17 @@ export class Wiki {
           ...(data.description !== undefined
             ? { description: data.description }
             : {}),
+          ...(data.sourcePaths !== undefined
+            ? { sourcePaths: encodeSourcePaths(data.sourcePaths) }
+            : {}),
+          ...(data.sourceRevision !== undefined
+            ? { sourceRevision: data.sourceRevision }
+            : {}),
+          ...(data.verifiedAt !== undefined
+            ? {
+                verifiedAt: data.verifiedAt ? new Date(data.verifiedAt) : null,
+              }
+            : {}),
           revision: { increment: 1 },
         },
       });
@@ -226,11 +344,14 @@ export class Wiki {
           quadrant: page.quadrant,
           body: page.body,
           description: page.description,
+          sourcePaths: page.sourcePaths,
+          sourceRevision: page.sourceRevision,
+          verifiedAt: page.verifiedAt,
           actor: actor ?? null,
           message: message ?? null,
         },
       });
-      return page;
+      return { ...page, sourcePaths: decodeSourcePaths(page.sourcePaths) };
     });
   }
 
@@ -263,6 +384,9 @@ export class Wiki {
           quadrant: page.quadrant,
           body: page.body,
           description: page.description,
+          sourcePaths: page.sourcePaths,
+          sourceRevision: page.sourceRevision,
+          verifiedAt: page.verifiedAt,
           actor: data.actor ?? null,
           message: data.message ?? null,
         },
@@ -303,6 +427,9 @@ export class Wiki {
           body: section.body,
           description: page.description,
           sectionTitle: section.title,
+          sourcePaths: page.sourcePaths,
+          sourceRevision: page.sourceRevision,
+          verifiedAt: page.verifiedAt,
           actor: data.actor ?? null,
           message: data.message ?? null,
         },
@@ -357,6 +484,9 @@ export class Wiki {
           body: section.body,
           description: page.description,
           sectionTitle: section.title,
+          sourcePaths: page.sourcePaths,
+          sourceRevision: page.sourceRevision,
+          verifiedAt: page.verifiedAt,
           actor: data.actor ?? null,
           message: data.message ?? null,
         },
@@ -404,6 +534,9 @@ export class Wiki {
           body: section.body,
           description: page.description,
           sectionTitle: section.title,
+          sourcePaths: page.sourcePaths,
+          sourceRevision: page.sourceRevision,
+          verifiedAt: page.verifiedAt,
           actor: data.actor ?? null,
           message: data.message ?? null,
         },
@@ -414,9 +547,13 @@ export class Wiki {
 
   async history(pageId: string) {
     const { id } = pageIdSchema.parse({ id: pageId });
-    return this.db.edit.findMany({
+    const edits = await this.db.edit.findMany({
       where: { pageId: id },
       orderBy: [{ createdAt: "asc" }, { id: "asc" }],
     });
+    return edits.map((edit) => ({
+      ...edit,
+      sourcePaths: decodeSourcePaths(edit.sourcePaths),
+    }));
   }
 }

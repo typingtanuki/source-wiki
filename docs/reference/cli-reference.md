@@ -2,9 +2,9 @@
 
 id: "cli-reference"
 title: "CLI and input reference"
-revision: 18
+revision: 21
 trailingNewlines: 0
-description: "Document CLI commands, inputs, outputs, and failures."
+description: "Document CLI commands, including provenance review."
 quadrant: reference
 ---
 
@@ -18,6 +18,7 @@ The repository CLI is `pnpm wiki <command>` after `pnpm build`; the package expo
 | --- | --- | --- |
 | `init` | `[technology ...]` | Initialize the current project's local Dolt database, apply migrations, and replace the configured technology list in Dolt. No names clears the list. Adds or updates a managed Source Wiki block in `AGENTS.md`. |
 | `prime` | `[--json]` | Migrates the initialized database if needed. Print only each active page's ID, quadrant, title, and optional short description; omit page and section bodies. |
+| `review` | none | Compare each page's recorded source paths and commit with the current Git working tree; print JSON review items for changed references. A changed reference requests review but does not prove the page is incorrect. |
 | `audit` | `[project-directory]` | Read-only check of documentation structure and local links; prints JSON findings and review questions. Defaults to the current project. |
 | `generate` | `[output-directory]` | Requires an initialized database. Export active pages and sections as Markdown; defaults to `./docs/`. Does not scan source files or create wiki content. |
 | `update` | `[--legacy] [--dry-run] [docs-directory]` | Import Markdown then export the normalized projection; defaults to `./docs` and accepts a project root containing `docs/`. `--legacy` infers IDs from filenames and titles from H1 headings (or filenames) for metadata-free docs. `--dry-run` previews the create/update plan without database or filesystem writes and requires `--legacy`. |
@@ -41,6 +42,7 @@ pnpm deploy:global
 source-wiki init
 source-wiki prime
 source-wiki prime --json
+source-wiki review
 source-wiki list
 source-wiki read first-steps
 source-wiki add '{"id":"release-notes","title":"Release notes","quadrant":"reference","body":"Version 1.","description":"A concise record of project releases."}'
@@ -59,7 +61,7 @@ pnpm wiki update-section '{"pageId":"first-steps","id":"verify","expectedRevisio
 pnpm wiki delete-section first-steps verify 2
 ```
 
-Use `source-wiki help <command>` or `<command> --help` for command-specific usage; `--help` and `-h` are recognized command flags. Unknown flags fail instead of becoming path/argument values. `prime` prepends Source Wiki commands and a **normative documentation checklist**. It requires every non-standard or project-unique feature and behavior to have an explanation that starts with an overview and is detailed and exhaustive enough for independent review without source-code access. It distinguishes requirements for every project from requirements triggered by an API, CLI, shell scripts, database, build, or CI/CD workflow. This project has a TypeScript API, CLI, shell build script, embedded database, build, and CI workflow, so those conditional references/how-tos apply. It requires a directory-purpose repository map (not a per-file list) and a project-specific Mermaid C4 system-context diagram; its Mermaid syntax template is explicitly illustrative and does not satisfy that requirement. `prime --json` includes the same guide in its `guide` field. The page list contains only quadrant, title, and optional description; read a page for full content.  deleted content remains available through `history` but is not current context. `generate` exports database state to Markdown without importing files or scanning source. Prime includes active pages from the current project's local wiki, not static project facts from the Source Wiki tool's own repository. The guide requires verifying claims against this repository and its manifests, lockfiles, toolchain pins, workflows, code, and history before reusing or adding them. Use `update` only for explicit imports; normal page authoring uses CLI mutations.
+Use `source-wiki help <command>` or `<command> --help` for command-specific usage; `--help` and `-h` are recognized command flags. Unknown flags fail instead of becoming path/argument values. The prime guide applies a proportionate, risk-based documentation baseline, makes topic requirements conditional on verified capabilities, permits justified not-applicable outcomes, and scales depth to project complexity and risk. It avoids fixed artifact requirements. The guide also documents optional page provenance and the `review` queue. `prime --json` includes the same guide in its `guide` field. The page list contains only quadrant, title, and optional description; read a page for full content. Deleted content remains available through `history` but is not current context. `generate` exports database state to Markdown without importing files or scanning source. Prime includes active pages from the current project's local wiki, not static project facts from the Source Wiki tool's own repository. The guide requires verifying claims against this repository and its manifests, lockfiles, toolchain pins, workflows, code, and history before reusing or adding them. Use `update` only for explicit imports; normal page authoring uses CLI mutations.
 
 JSON is one shell argument. The examples use POSIX single-quote syntax; in shells with different quoting rules, pass equivalent JSON. `pnpm db:migrate` is an alias for setup/migration application, not a Prisma network migration command. See [Schema migrations](../how-tos/schema-migrations.md).
 

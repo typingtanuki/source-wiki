@@ -21,6 +21,7 @@ import {
   normalizeTechnologies,
   replaceProjectTechnologies,
 } from "./project-technologies.js";
+import { buildReviewQueue } from "./review.js";
 import { WikiMarkdownSync } from "./sync.js";
 import { Wiki, WikiNotFoundError } from "./wiki.js";
 
@@ -101,6 +102,19 @@ async function main(args: string[]) {
           ? renderPrimeJson(report)
           : renderPrimeMarkdown(report);
       process.stdout.write(`${output}\n`);
+    } finally {
+      await db.$disconnect();
+    }
+    return;
+  }
+  if (command === "review") {
+    if (rest.length) throw new Error("review accepts no arguments");
+    await requireInitializedDatabase();
+    await setupLocalDolt();
+    const db = createPrismaClient();
+    try {
+      const queue = await buildReviewQueue(new Wiki(db), process.cwd());
+      process.stdout.write(`${JSON.stringify(queue, null, 2)}\n`);
     } finally {
       await db.$disconnect();
     }

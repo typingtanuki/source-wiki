@@ -163,7 +163,9 @@ describe("embedded Dolt/Prisma integration", () => {
       id: pageId,
       expectedRevision: 3,
       description: "Updated integration fixture summary.",
-      actor: "test",
+      sourcePaths: ["src/wiki.ts", "prisma/schema.prisma"],
+      sourceRevision: "a".repeat(40),
+      verifiedAt: "2026-11-16T12:00:00.000Z",
     });
     const result = await wiki.queryPage(pageId);
     expect(result).toMatchObject({
@@ -177,6 +179,12 @@ describe("embedded Dolt/Prisma integration", () => {
         },
       ],
     });
+    expect(result?.sourcePaths).toEqual([
+      "src/wiki.ts",
+      "prisma/schema.prisma",
+    ]);
+    expect(result?.sourceRevision).toBe("a".repeat(40));
+    expect(result?.verifiedAt).toEqual(new Date("2026-11-16T12:00:00.000Z"));
     const history = await wiki.history(pageId);
     expect(history.map(({ operation, target }) => [operation, target])).toEqual(
       [
@@ -189,6 +197,13 @@ describe("embedded Dolt/Prisma integration", () => {
     expect(history[0]?.description).toBeNull();
     expect(history[3]?.description).toBe(
       "Updated integration fixture summary.",
+    );
+    expect(history[3]?.sourcePaths).toEqual([
+      "src/wiki.ts",
+      "prisma/schema.prisma",
+    ]);
+    expect(history[3]?.verifiedAt).toEqual(
+      new Date("2026-11-16T12:00:00.000Z"),
     );
     await client.$executeRaw`UPDATE Edit SET createdAt = ${new Date("2026-01-01T00:00:00.000Z")} WHERE pageId = ${pageId}`;
     const tiedHistory = await wiki.history(pageId);
@@ -203,6 +218,9 @@ describe("embedded Dolt/Prisma integration", () => {
       title: "Integration test",
       description: "Updated integration fixture summary.",
       revision: 4,
+      sourcePaths: ["src/wiki.ts", "prisma/schema.prisma"],
+      sourceRevision: "a".repeat(40),
+      verifiedAt: new Date("2026-11-16T12:00:00.000Z"),
     });
   });
 });

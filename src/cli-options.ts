@@ -3,6 +3,7 @@ const usage = `Usage: source-wiki <command> [options]
 Commands:
   init [technology ...]
   prime [--json]
+  review
   audit [project-directory]
   list [search text]
   read <page-id>
@@ -25,6 +26,8 @@ Initialize the current project's local wiki database, update managed agent instr
 Legacy alias for initializing and migrating the local wiki database.`,
   prime: `Usage: source-wiki prime [--json]
 Migrate the initialized local database if needed, then print each active page's quadrant, name, and optional short description with authoring guidance. Page and section bodies are omitted.`,
+  review: `Usage: source-wiki review
+List pages whose recorded source files changed since their verification commit. A review listing is not evidence that the page is incorrect.`,
   audit: `Usage: source-wiki audit [project-directory]
 Audit documentation without modifying files or accessing the database; print a JSON report. Defaults to the current directory.`,
   list: `Usage: source-wiki list [search-text]

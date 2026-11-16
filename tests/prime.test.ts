@@ -85,7 +85,7 @@ describe("wiki prime context", () => {
     const json = renderPrimeJson(report);
 
     for (const requirement of [
-      "This checklist is normative.",
+      "Treat project-specific documentation requirements as conditional guidance",
       "Documentation requirements",
       "small, evidence-backed baseline for every project",
       "Scale the documentation set to the project",
@@ -99,8 +99,12 @@ describe("wiki prime context", () => {
       expect(markdown).toContain(requirement);
       expect(json).toContain(requirement);
     }
-    expect(markdown).not.toContain("These items apply to every project documentation set");
-    expect(json).not.toContain("These items apply to every project documentation set");
+    expect(markdown).not.toContain(
+      "These items apply to every project documentation set",
+    );
+    expect(json).not.toContain(
+      "These items apply to every project documentation set",
+    );
     expect(markdown).toContain("No active wiki pages are available");
   });
 
@@ -120,6 +124,9 @@ describe("wiki prime context", () => {
       "concise, non-empty description",
       "ask the user for a short description before writing",
       "Prime page listings contain each page's ID, quadrant, title, and optional description",
+      "source-wiki review",
+      "set all three together or clear them together",
+      "does not establish that the page is incorrect",
       "source-wiki delete <page-id>",
       "source-wiki create-section",
       "source-wiki update-section",

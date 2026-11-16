@@ -30,6 +30,12 @@ const headerSchema = z.object({
   title: z.string().min(1).max(255),
   revision: z.coerce.number().int().positive(),
   description: z.string().trim().min(1).max(500).nullable().optional(),
+  sourcePaths: z.array(z.string()).max(100).optional(),
+  sourceRevision: z
+    .string()
+    .regex(/^(?:[a-f0-9]{40}|[a-f0-9]{64})$/i)
+    .optional(),
+  verifiedAt: z.string().datetime().optional(),
 });
 const quadrants = ["tutorial", "how_to", "reference", "explanation"] as const;
 type Quadrant = (typeof quadrants)[number];
@@ -48,6 +54,9 @@ function serialize(
     revision: number;
     quadrant?: Quadrant;
     description?: string | null;
+    sourcePaths?: string[] | null;
+    sourceRevision?: string | null;
+    verifiedAt?: Date | null;
   },
   body: string,
 ): string {
@@ -62,6 +71,14 @@ function serialize(
   ];
   if (header.description)
     lines.push(`description: ${JSON.stringify(header.description)}`);
+  if (header.sourcePaths !== null && header.sourcePaths !== undefined)
+    lines.push(`sourcePaths: ${JSON.stringify(header.sourcePaths)}`);
+  if (header.sourceRevision)
+    lines.push(`sourceRevision: ${JSON.stringify(header.sourceRevision)}`);
+  if (header.verifiedAt)
+    lines.push(
+      `verifiedAt: ${JSON.stringify(header.verifiedAt.toISOString())}`,
+    );
   if (header.quadrant) lines.push(`quadrant: ${header.quadrant}`);
   return `${lines.join("\n")}\n---\n\n# ${header.title}\n\n${body.replace(/\n+$/, "")}\n`;
 }
@@ -82,6 +99,15 @@ function parse(content: string) {
     ...(values.description !== undefined
       ? { description: JSON.parse(values.description) }
       : {}),
+    ...(values.sourcePaths !== undefined
+      ? { sourcePaths: JSON.parse(values.sourcePaths) }
+      : {}),
+    ...(values.sourceRevision !== undefined
+      ? { sourceRevision: JSON.parse(values.sourceRevision) }
+      : {}),
+    ...(values.verifiedAt !== undefined
+      ? { verifiedAt: JSON.parse(values.verifiedAt) }
+      : {}),
     id: JSON.parse(values.id ?? "null"),
     title: JSON.parse(values.title ?? "null"),
     revision: values.revision,
@@ -101,6 +127,25 @@ function parse(content: string) {
   const rawBody = heading ? match[2].slice(heading[0].length) : match[2];
   const body = rawBody.replace(/\n$/, "") + "\n".repeat(trailingNewlines);
   return { ...header, ...(quadrant ? { quadrant } : {}), body };
+}
+function pageProvenanceChanged(
+  page: {
+    sourcePaths: string[] | null;
+    sourceRevision: string | null;
+    verifiedAt: Date | null;
+  },
+  data: {
+    sourcePaths?: string[] | null | undefined;
+    sourceRevision?: string | null | undefined;
+    verifiedAt?: string | null | undefined;
+  },
+) {
+  return (
+    data.sourcePaths !== undefined &&
+    (JSON.stringify(page.sourcePaths) !== JSON.stringify(data.sourcePaths) ||
+      page.sourceRevision !== data.sourceRevision ||
+      (page.verifiedAt?.toISOString() ?? null) !== data.verifiedAt)
+  );
 }
 
 async function atomicWrite(file: string, content: string) {
@@ -204,6 +249,9 @@ export class WikiMarkdownSync {
             revision: page.revision,
             quadrant: page.quadrant,
             description: page.description,
+            sourcePaths: page.sourcePaths,
+            sourceRevision: page.sourceRevision,
+            verifiedAt: page.verifiedAt,
           },
           page.body,
         ),
@@ -524,12 +572,14 @@ export class WikiMarkdownSync {
           page &&
           data.description !== undefined &&
           page.description !== data.description;
+        const provenanceChanged = page && pageProvenanceChanged(page, data);
         const pageChanged =
           page &&
           (page.title !== data.title ||
             page.quadrant !== quadrant ||
             page.body !== data.body ||
-            descriptionChanged);
+            descriptionChanged ||
+            provenanceChanged);
         if (page && page.revision !== data.revision && pageChanged)
           throw new WikiConflictError(data.id);
         const missingSections = sections.filter(
@@ -571,6 +621,7 @@ export class WikiMarkdownSync {
           page &&
           data.description !== undefined &&
           page.description !== data.description;
+        const provenanceChanged = page && pageProvenanceChanged(page, data);
         if (!page) {
           if ((await wiki.history(data.id)).length)
             throw new WikiNotFoundError(data.id);
@@ -582,6 +633,13 @@ export class WikiMarkdownSync {
             ...(data.description !== undefined
               ? { description: data.description }
               : {}),
+            ...(data.sourcePaths !== undefined
+              ? {
+                  sourcePaths: data.sourcePaths,
+                  sourceRevision: data.sourceRevision,
+                  verifiedAt: data.verifiedAt,
+                }
+              : {}),
             message: `Imported from ${file}`,
           });
           changed.push(data.id);
@@ -590,14 +648,16 @@ export class WikiMarkdownSync {
             page.title !== data.title ||
             page.quadrant !== quadrant ||
             page.body !== data.body ||
-            descriptionChanged
+            descriptionChanged ||
+            provenanceChanged
           )
             throw new WikiConflictError(data.id);
         } else if (
           page.title !== data.title ||
           page.quadrant !== quadrant ||
           page.body !== data.body ||
-          descriptionChanged
+          descriptionChanged ||
+          provenanceChanged
         ) {
           await wiki.updatePage({
             id: page.id,
@@ -607,6 +667,13 @@ export class WikiMarkdownSync {
             body: data.body,
             ...(data.description !== undefined
               ? { description: data.description }
+              : {}),
+            ...(data.sourcePaths !== undefined
+              ? {
+                  sourcePaths: data.sourcePaths,
+                  sourceRevision: data.sourceRevision,
+                  verifiedAt: data.verifiedAt,
+                }
               : {}),
             message: `Imported from ${file}`,
           });

@@ -1,7 +1,7 @@
 const basePrimeGuide = [
   "## Requirement labels",
   "",
-  "This checklist is normative. `REQUIRED` items are deliverables, not examples. `REQUIRED WHEN PRESENT` applies when the project has that capability. `ILLUSTRATIVE ONLY` blocks show syntax or a pattern; they never replace the required, project-specific page or diagram.",
+  "Treat project-specific documentation requirements as conditional guidance, not a fixed deliverable checklist. `REQUIRED WHEN PRESENT` applies only when the verified project has that capability. `ILLUSTRATIVE ONLY` blocks show syntax or a pattern and never require that artifact.",
   "",
   "## Source Wiki page management",
   "",
@@ -14,6 +14,7 @@ const basePrimeGuide = [
   "- Delete a page: `source-wiki delete <page-id>`; deletion is soft and preserves edit history.",
   "- Add/update/delete sections with `source-wiki create-section`, `source-wiki update-section`, and `source-wiki delete-section`; read the page first for the current section revision.",
   "For every page creation or update, include a concise, non-empty description of the page's purpose and scope. Derive it from the page content when clear; if it is not clear, ask the user for a short description before writing. Preserve or refresh the description when updating a page.",
+  "Optionally record page provenance with `sourcePaths` (project-relative file paths), `sourceRevision` (full Git commit hash), and `verifiedAt` (ISO-8601 timestamp); set all three together or clear them together. `source-wiki review` lists pages whose referenced files changed since verification. A listing requests review; it does not establish that the page is incorrect.",
   "`source-wiki init [technology ...]` stores the complete technology list in Dolt. Rerun it with the desired complete list to replace the configuration; no names clears it. Only technologies with a matching hint section add specialized guidance to this prime output.",
   "",
   "## Generating documentation in `docs/`",

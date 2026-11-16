@@ -12,6 +12,9 @@ const page = {
   quadrant: "tutorial" as const,
   description: "A concise setup summary.",
   body: "Run the tool.",
+  sourcePaths: null as string[] | null,
+  sourceRevision: null as string | null,
+  verifiedAt: null as Date | null,
   revision: 1,
   sections: [],
 };
@@ -112,6 +115,51 @@ describe("Markdown sync", () => {
     expect((await api.queryPage())?.description).toBe(
       "A revised setup summary.",
     );
+  });
+
+  it("round-trips optional page provenance through frontmatter imports", async () => {
+    root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-provenance-"));
+    const verifiedAt = new Date("2026-11-16T12:00:00.000Z");
+    const { api } = fakeWiki({
+      ...page,
+      sourcePaths: ["src/wiki.ts"],
+      sourceRevision: "a".repeat(40),
+      verifiedAt,
+    });
+    const sync = new WikiMarkdownSync(api as unknown as Wiki, root);
+    const [generated] = await sync.render();
+    expect(generated?.content).toContain('sourcePaths: ["src/wiki.ts"]');
+    expect(generated?.content).toContain(`sourceRevision: "${"a".repeat(40)}"`);
+    expect(generated?.content).toContain(
+      'verifiedAt: "2026-11-16T12:00:00.000Z"',
+    );
+    await sync.export();
+    const file = path.join(root, "tutorials", "getting-started.md");
+    const original = await readFile(file, "utf8");
+    await writeFile(
+      file,
+      original.replace('"src/wiki.ts"', '"src/wiki.ts", "src/cli.ts"'),
+    );
+    expect(await sync.import()).toEqual(["getting-started"]);
+    expect((await api.queryPage())?.sourcePaths).toEqual([
+      "src/wiki.ts",
+      "src/cli.ts",
+    ]);
+    expect((await api.queryPage())?.sourceRevision).toBe("a".repeat(40));
+    expect((await api.queryPage())?.verifiedAt).toBe(verifiedAt.toISOString());
+    const currentMarkdown = await readFile(file, "utf8");
+    await writeFile(
+      file,
+      currentMarkdown.replace(
+        /^sourcePaths:.*\nsourceRevision:.*\nverifiedAt:.*\n/m,
+        "",
+      ),
+    );
+    expect(await sync.import()).toEqual([]);
+    expect((await api.queryPage())?.sourcePaths).toEqual([
+      "src/wiki.ts",
+      "src/cli.ts",
+    ]);
   });
   it("renders frontmatter that Biome formats unchanged before export writes it", async () => {
     root = await mkdtemp(path.join(os.tmpdir(), "wiki-sync-"));

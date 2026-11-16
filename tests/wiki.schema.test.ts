@@ -106,4 +106,64 @@ describe("wiki input validation", () => {
       }).success,
     ).toBe(true);
   });
+
+  it("accepts complete source provenance and rejects partial or unsafe data", () => {
+    const provenance = {
+      sourcePaths: ["src/wiki.ts", "prisma/schema.prisma"],
+      sourceRevision: "a".repeat(40),
+      verifiedAt: "2026-11-16T12:00:00.000Z",
+    };
+    expect(
+      createPageSchema.parse({
+        id: "guide",
+        title: "Guide",
+        quadrant: "tutorial",
+        body: "Content",
+        ...provenance,
+      }).sourcePaths,
+    ).toEqual(provenance.sourcePaths);
+    expect(
+      createPageSchema.safeParse({
+        id: "guide",
+        title: "Guide",
+        quadrant: "tutorial",
+        body: "Content",
+        sourcePaths: ["../secret"],
+        sourceRevision: "a".repeat(40),
+        verifiedAt: provenance.verifiedAt,
+      }).success,
+    ).toBe(false);
+    expect(
+      createPageSchema.safeParse({
+        id: "guide",
+        title: "Guide",
+        quadrant: "tutorial",
+        body: "Content",
+        sourcePaths: provenance.sourcePaths,
+      }).success,
+    ).toBe(false);
+    expect(
+      updatePageSchema.safeParse({
+        id: "guide",
+        expectedRevision: 1,
+        ...provenance,
+      }).success,
+    ).toBe(true);
+    expect(
+      updatePageSchema.safeParse({
+        id: "guide",
+        expectedRevision: 1,
+        sourcePaths: null,
+      }).success,
+    ).toBe(false);
+    expect(
+      updatePageSchema.safeParse({
+        id: "guide",
+        expectedRevision: 1,
+        sourcePaths: null,
+        sourceRevision: null,
+        verifiedAt: null,
+      }).success,
+    ).toBe(true);
+  });
 });

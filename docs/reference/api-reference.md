@@ -2,15 +2,15 @@
 
 id: "api-reference"
 title: "TypeScript API reference"
-revision: 8
+revision: 12
 trailingNewlines: 0
-description: "Document the public TypeScript API and input contracts."
+description: "Document public APIs, mutation contracts, and input validation."
 quadrant: reference
 ---
 
 # TypeScript API reference
 
-The package root (`source-explainer`) exports `createPrismaClient`, `Wiki`, `WikiMarkdownSync`, all input schemas, and the `WikiConflictError`/`WikiNotFoundError` classes. Generated Prisma model types are available from the generated client but are not re-exported by the package root.
+The package root (`source-explainer`) exports `createPrismaClient`, `Wiki`, `WikiMarkdownSync`, all input schemas, the `PageForReview` type, and the `WikiConflictError`/`WikiNotFoundError` classes. Generated Prisma model types are available from the generated client but are not re-exported by the package root.
 
 ## Client lifecycle
 
@@ -40,13 +40,13 @@ try {
 | Method | Required fields | Result |
 | --- | --- | --- |
 | `createPage(input)` | `id`, `title`, `quadrant`, `body`; optional `description` | Created Prisma `Page`, revision 1. |
-| `updatePage(input)` | `id`, `expectedRevision`, and at least one of `title`, `quadrant`, `body`, `description` | Updated `Page`, revision incremented. |
+| `updatePage(input)` | `id`, `expectedRevision`, and at least one of `title`, `quadrant`, `body`, `description`, or the complete provenance tuple | Updated `Page`, revision incremented. |
 | `deletePage(input)` | `id`, `expectedRevision` | `{ id, revision }`; soft delete and revision increment. |
 | `createSection(input)` | `pageId`, `id`, `title`, `body` | Created Prisma `Section`, revision 1; parent page revision increments. |
 | `updateSection(input)` | `pageId`, `id`, `expectedRevision`, at least one of `title`, `body` | Updated `Section`; section and parent revisions increment. |
 | `deleteSection(input)` | `pageId`, `id`, `expectedRevision` | `{ id, revision }`; section soft-deleted and both revisions increment. |
 
-All mutation payloads may include `actor` and `message`. The resulting `Edit` row captures the operation and a content snapshot in the same Prisma transaction. For section edits, the parent page title/quadrant/description and section title/body are recorded. Page edits snapshot the description with other page fields. Page and section deletes preserve content in the edit snapshot.
+All mutation payloads may include `actor` and `message`. The resulting `Edit` row captures the operation and a content snapshot in the same Prisma transaction. For section edits, the parent page title/quadrant/description and section title/body are recorded. Page edits snapshot description and provenance with other page fields. Page and section deletes preserve content in the edit snapshot.
 
 ## Validation and errors
 

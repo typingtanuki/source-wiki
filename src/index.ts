@@ -1,5 +1,6 @@
 export { createPrismaClient } from "./client.js";
 export { WikiMarkdownSync } from "./sync.js";
+export type { PageForReview } from "./wiki.js";
 export {
   createPageSchema,
   createSectionSchema,
