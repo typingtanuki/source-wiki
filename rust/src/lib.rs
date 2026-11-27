@@ -1,4 +1,10 @@
+pub mod agent_instructions;
+pub mod audit;
+pub mod cli;
+pub mod prime;
+pub mod review;
 pub mod server;
+pub mod sync;
 pub mod wiki;
 
 pub use server::{DoltServer, ServerError};

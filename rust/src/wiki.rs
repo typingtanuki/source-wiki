@@ -30,16 +30,25 @@ impl std::fmt::Display for Quadrant {
     }
 }
 
-impl TryFrom<String> for Quadrant {
-    type Error = WikiError;
-    fn try_from(value: String) -> Result<Self, Self::Error> {
-        match value.as_str() {
+impl std::str::FromStr for Quadrant {
+    type Err = WikiError;
+
+    fn from_str(value: &str) -> Result<Self, Self::Err> {
+        match value {
             "tutorial" => Ok(Self::Tutorial),
             "how_to" => Ok(Self::HowTo),
             "reference" => Ok(Self::Reference),
             "explanation" => Ok(Self::Explanation),
             _ => Err(WikiError::Data(format!("invalid quadrant: {value}"))),
         }
+    }
+}
+
+impl TryFrom<String> for Quadrant {
+    type Error = WikiError;
+
+    fn try_from(value: String) -> Result<Self, Self::Error> {
+        value.parse()
     }
 }
 
@@ -214,9 +223,38 @@ pub struct DeleteResult {
     pub revision: u32,
 }
 
+pub fn normalize_technologies(technologies: &[String]) -> Result<Vec<String>, WikiError> {
+    let mut names = std::collections::BTreeSet::new();
+    for value in technologies {
+        let name = value.trim();
+        if name.is_empty()
+            || name.encode_utf16().count() > 191
+            || name
+                .chars()
+                .any(|c| c == '/' || c == '\\' || (c as u32) < 32 || c as u32 == 127)
+        {
+            return Err(WikiError::Validation(
+                "Technology names cannot contain path separators or control characters".into(),
+            ));
+        }
+        let normalized_name = name.to_lowercase();
+        if normalized_name.encode_utf16().count() > 191 {
+            return Err(WikiError::Validation(
+                "Technology names must not exceed 191 characters after normalization".into(),
+            ));
+        }
+        names.insert(normalized_name);
+    }
+    Ok(names.into_iter().collect())
+}
+
 #[derive(Clone)]
 pub struct Wiki {
     db: Pool,
+}
+
+pub(crate) struct WikiTransaction<'a> {
+    tx: mysql::Transaction<'a>,
 }
 
 impl Wiki {
@@ -224,10 +262,27 @@ impl Wiki {
         Self { db }
     }
 
-    pub fn query_page(&self, id: &str) -> Result<Option<Page>, WikiError> {
-        validate_id(id)?;
+    pub(crate) fn transaction<T>(
+        &self,
+        f: impl FnOnce(&mut WikiTransaction<'_>) -> Result<T, WikiError>,
+    ) -> Result<T, WikiError> {
         let mut conn = self.db.get_conn()?;
-        let Some(row) = conn.exec_first::<Row, _, _>(
+        let tx = conn.start_transaction(TxOpts::default())?;
+        let mut view = WikiTransaction { tx };
+        match f(&mut view) {
+            Ok(value) => {
+                view.tx.commit()?;
+                Ok(value)
+            }
+            Err(error) => Err(error),
+        }
+    }
+}
+
+impl WikiTransaction<'_> {
+    pub(crate) fn query_page(&mut self, id: &str) -> Result<Option<Page>, WikiError> {
+        validate_id(id)?;
+        let Some(row) = self.tx.exec_first::<Row, _, _>(
             page_select("WHERE p.id = :id AND p.deletedAt IS NULL"),
             params! {"id" => id},
         )?
@@ -235,13 +290,200 @@ impl Wiki {
             return Ok(None);
         };
         let mut page = page_from_row(row)?;
-        let rows: Vec<Row> = conn.exec("SELECT id, pageId, title, body, revision, createdAt, updatedAt, deletedAt FROM Section WHERE pageId = :id AND deletedAt IS NULL ORDER BY createdAt ASC", params! {"id" => id})?;
+        let rows: Vec<Row> = self.tx.exec("SELECT id, pageId, title, body, revision, createdAt, updatedAt, deletedAt FROM Section WHERE pageId = :id AND deletedAt IS NULL ORDER BY createdAt ASC", params! {"id" => id})?;
         page.sections = Some(
             rows.into_iter()
                 .map(section_from_row)
                 .collect::<Result<_, _>>()?,
         );
         Ok(Some(page))
+    }
+
+    pub(crate) fn history(&mut self, page_id: &str) -> Result<Vec<Edit>, WikiError> {
+        validate_id(page_id)?;
+        let rows: Vec<Row> = self.tx.exec("SELECT id,pageId,targetId,target,operation,revision,title,quadrant,body,description,sectionTitle,sourcePaths,sourceRevision,verifiedAt,actor,message,createdAt FROM Edit WHERE pageId=:id ORDER BY createdAt ASC,id ASC", params!{"id"=>page_id})?;
+        rows.into_iter().map(edit_from_row).collect()
+    }
+    pub(crate) fn create_page(&mut self, input: CreatePage) -> Result<Page, WikiError> {
+        validate_id(&input.id)?;
+        validate_title(&input.title)?;
+        validate_body(&input.body)?;
+        validate_description(input.description.as_deref())?;
+        validate_metadata(input.actor.as_deref(), input.message.as_deref())?;
+        let source_paths = input.source_paths.as_ref().and_then(|v| v.as_deref());
+        let source_revision = input.source_revision.as_ref().and_then(|v| v.as_deref());
+        let verified_at = input.verified_at.as_ref().and_then(|v| v.as_deref());
+        validate_provenance_presence(
+            &input.source_paths,
+            &input.source_revision,
+            &input.verified_at,
+        )?;
+        validate_provenance(source_paths, source_revision, verified_at, true)?;
+        let verified = parse_timestamp(verified_at)?;
+        let encoded_paths = encode_paths(source_paths)?;
+        let title = input.title.trim();
+        let description = input.description.as_ref().map(|v| v.trim());
+        self.tx.exec_drop("INSERT INTO Page (id,title,quadrant,body,description,sourcePaths,sourceRevision,verifiedAt,updatedAt) VALUES (:id,:title,:quadrant,:body,:description,:paths,:source_revision,:verified,NOW(3))", params! {"id"=>&input.id,"title"=>title,"quadrant"=>input.quadrant.as_str(),"body"=>&input.body,"description"=>description,"paths"=>&encoded_paths,"source_revision"=>source_revision,"verified"=>verified})?;
+        let page = fetch_page(&mut self.tx, &input.id)?;
+        insert_edit(
+            &mut self.tx,
+            &page,
+            &page.id,
+            "page",
+            "create",
+            page.revision,
+            Some(page.body.clone()),
+            None,
+            input.actor.as_deref(),
+            input.message.as_deref(),
+        )?;
+        Ok(page)
+    }
+    pub(crate) fn update_page(&mut self, input: UpdatePage) -> Result<Page, WikiError> {
+        validate_id(&input.id)?;
+        validate_revision(input.expected_revision)?;
+        validate_update_present([
+            input.title.is_some(),
+            input.quadrant.is_some(),
+            input.body.is_some(),
+            input.description.is_some(),
+            input.source_paths.is_some(),
+            input.source_revision.is_some(),
+            input.verified_at.is_some(),
+        ])?;
+        if let Some(v) = &input.title {
+            validate_title(v)?;
+        }
+        if let Some(v) = &input.body {
+            validate_body(v)?;
+        }
+        if let Some(Some(v)) = &input.description {
+            validate_description(Some(v))?;
+        }
+        validate_metadata(input.actor.as_deref(), input.message.as_deref())?;
+        let normalized_title = input.title.as_ref().map(|v| v.trim());
+        let normalized_description = input
+            .description
+            .as_ref()
+            .map(|v| v.as_ref().map(|s| s.trim()));
+        let (paths, revision, verified) = (
+            input.source_paths.as_ref().map(|v| v.as_deref()),
+            input.source_revision.as_ref().map(|v| v.as_deref()),
+            input.verified_at.as_ref().map(|v| v.as_deref()),
+        );
+        validate_update_provenance(paths, revision, verified)?;
+        let ep = input
+            .source_paths
+            .as_ref()
+            .map(|v| encode_paths(v.as_deref()))
+            .transpose()?
+            .flatten();
+        let ev = input
+            .verified_at
+            .as_ref()
+            .map(|v| parse_timestamp(v.as_deref()))
+            .transpose()?
+            .flatten();
+        self.tx.exec_drop("UPDATE Page SET title=COALESCE(:title,title), quadrant=COALESCE(:quadrant,quadrant), body=COALESCE(:body,body), description=IF(:set_description, :description, description), sourcePaths=IF(:set_paths,:paths,sourcePaths), sourceRevision=IF(:set_source_revision,:source_revision,sourceRevision), verifiedAt=IF(:set_verified,:verified,verifiedAt), revision=revision+1, updatedAt=NOW(3) WHERE id=:id AND revision=:expected AND deletedAt IS NULL", params! {"title"=>normalized_title,"quadrant"=>input.quadrant.map(|q| q.as_str()),"body"=>&input.body,"set_description"=>input.description.is_some(),"description"=>normalized_description.flatten(),"set_paths"=>input.source_paths.is_some(),"paths"=>ep,"set_source_revision"=>input.source_revision.is_some(),"source_revision"=>input.source_revision.flatten(),"set_verified"=>input.verified_at.is_some(),"verified"=>ev,"id"=>&input.id,"expected"=>input.expected_revision})?;
+        if self.tx.affected_rows() == 0 {
+            match fetch_page(&mut self.tx, &input.id) {
+                Ok(_) => return Err(WikiConflictError(input.id.clone()).into()),
+                Err(WikiError::NotFound(_)) => {
+                    return Err(WikiNotFoundError(input.id.clone()).into());
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        let page = fetch_page(&mut self.tx, &input.id)?;
+        insert_edit(
+            &mut self.tx,
+            &page,
+            &page.id,
+            "page",
+            "update",
+            page.revision,
+            Some(page.body.clone()),
+            None,
+            input.actor.as_deref(),
+            input.message.as_deref(),
+        )?;
+        Ok(page)
+    }
+
+    pub(crate) fn create_section(&mut self, input: CreateSection) -> Result<Section, WikiError> {
+        validate_id(&input.page_id)?;
+        validate_id(&input.id)?;
+        validate_title(&input.title)?;
+        validate_body(&input.body)?;
+        validate_metadata(input.actor.as_deref(), input.message.as_deref())?;
+        let page = fetch_page(&mut self.tx, &input.page_id)?;
+        let title = input.title.trim();
+        self.tx.exec_drop("INSERT INTO Section (id,pageId,title,body,updatedAt) VALUES (:id,:page,:title,:body,NOW(3))",params!{"id"=>&input.id,"page"=>&input.page_id,"title"=>title,"body"=>&input.body})?;
+        self.tx.exec_drop("UPDATE Page SET revision=revision+1,updatedAt=NOW(3) WHERE id=:id AND deletedAt IS NULL",params!{"id"=>&input.page_id})?;
+        let section = fetch_section(&mut self.tx, &input.page_id, &input.id)?;
+        insert_edit(
+            &mut self.tx,
+            &page,
+            &section.id,
+            "section",
+            "create",
+            section.revision,
+            Some(section.body.clone()),
+            Some(section.title.clone()),
+            input.actor.as_deref(),
+            input.message.as_deref(),
+        )?;
+        Ok(section)
+    }
+    pub(crate) fn update_section(&mut self, input: UpdateSection) -> Result<Section, WikiError> {
+        validate_id(&input.page_id)?;
+        validate_id(&input.id)?;
+        validate_revision(input.expected_revision)?;
+        validate_update_present([input.title.is_some(), input.body.is_some()])?;
+        if let Some(v) = &input.title {
+            validate_title(v)?;
+        }
+        if let Some(v) = &input.body {
+            validate_body(v)?;
+        }
+        validate_metadata(input.actor.as_deref(), input.message.as_deref())?;
+        let target = format!("{}/{}", input.page_id, input.id);
+        let page = fetch_page(&mut self.tx, &input.page_id)?;
+        let title = input.title.as_ref().map(|v| v.trim());
+        self.tx.exec_drop("UPDATE Section SET title=COALESCE(:title,title),body=COALESCE(:body,body),revision=revision+1,updatedAt=NOW(3) WHERE pageId=:page AND id=:id AND revision=:expected AND deletedAt IS NULL",params!{"title"=>title,"body"=>&input.body,"page"=>&input.page_id,"id"=>&input.id,"expected"=>input.expected_revision})?;
+        if self.tx.affected_rows() == 0 {
+            match fetch_section(&mut self.tx, &input.page_id, &input.id) {
+                Ok(_) => return Err(WikiConflictError(target).into()),
+                Err(WikiError::NotFound(_)) => {
+                    return Err(WikiNotFoundError(format!("{}/{}", input.page_id, input.id)).into());
+                }
+                Err(error) => return Err(error),
+            }
+        }
+        self.tx.exec_drop(
+            "UPDATE Page SET revision=revision+1,updatedAt=NOW(3) WHERE id=:id",
+            params! {"id"=>&input.page_id},
+        )?;
+        let section = fetch_section(&mut self.tx, &input.page_id, &input.id)?;
+        insert_edit(
+            &mut self.tx,
+            &page,
+            &section.id,
+            "section",
+            "update",
+            section.revision,
+            Some(section.body.clone()),
+            Some(section.title.clone()),
+            input.actor.as_deref(),
+            input.message.as_deref(),
+        )?;
+        Ok(section)
+    }
+}
+
+impl Wiki {
+    pub fn query_page(&self, id: &str) -> Result<Option<Page>, WikiError> {
+        self.transaction(|tx| tx.query_page(id))
     }
 
     pub fn search_pages(&self, query: &str) -> Result<Vec<Page>, WikiError> {
@@ -309,27 +551,7 @@ impl Wiki {
             .query("SELECT name FROM ProjectTechnology ORDER BY name ASC")?)
     }
     pub fn replace_project_technologies(&self, technologies: &[String]) -> Result<(), WikiError> {
-        let mut names = std::collections::BTreeSet::new();
-        for value in technologies {
-            let name = value.trim();
-            if name.is_empty()
-                || name.encode_utf16().count() > 191
-                || name
-                    .chars()
-                    .any(|c| c == '/' || c == '\\' || (c as u32) < 32 || c as u32 == 127)
-            {
-                return Err(WikiError::Validation(
-                    "Technology names cannot contain path separators or control characters".into(),
-                ));
-            }
-            let normalized_name = name.to_lowercase();
-            if normalized_name.encode_utf16().count() > 191 {
-                return Err(WikiError::Validation(
-                    "Technology names must not exceed 191 characters after normalization".into(),
-                ));
-            }
-            names.insert(normalized_name);
-        }
+        let names = normalize_technologies(technologies)?;
         let mut conn = self.db.get_conn()?;
         let mut tx = conn.start_transaction(TxOpts::default())?;
         tx.query_drop("DELETE FROM ProjectTechnology")?;
@@ -344,116 +566,11 @@ impl Wiki {
     }
 
     pub fn create_page(&self, input: CreatePage) -> Result<Page, WikiError> {
-        validate_id(&input.id)?;
-        validate_title(&input.title)?;
-        validate_body(&input.body)?;
-        validate_description(input.description.as_deref())?;
-        validate_metadata(input.actor.as_deref(), input.message.as_deref())?;
-        let source_paths = input.source_paths.as_ref().and_then(|v| v.as_deref());
-        let source_revision = input.source_revision.as_ref().and_then(|v| v.as_deref());
-        let verified_at = input.verified_at.as_ref().and_then(|v| v.as_deref());
-        validate_provenance_presence(
-            &input.source_paths,
-            &input.source_revision,
-            &input.verified_at,
-        )?;
-        validate_provenance(source_paths, source_revision, verified_at, true)?;
-        let verified = parse_timestamp(verified_at)?;
-        let encoded_paths = encode_paths(source_paths)?;
-        let title = input.title.trim();
-        let description = input.description.as_ref().map(|v| v.trim());
-        let mut conn = self.db.get_conn()?;
-        let mut tx = conn.start_transaction(TxOpts::default())?;
-        tx.exec_drop("INSERT INTO Page (id,title,quadrant,body,description,sourcePaths,sourceRevision,verifiedAt,updatedAt) VALUES (:id,:title,:quadrant,:body,:description,:paths,:source_revision,:verified,NOW(3))", params! {"id"=>&input.id,"title"=>title,"quadrant"=>input.quadrant.as_str(),"body"=>&input.body,"description"=>description,"paths"=>&encoded_paths,"source_revision"=>source_revision,"verified"=>verified})?;
-        let page = fetch_page(&mut tx, &input.id)?;
-        insert_edit(
-            &mut tx,
-            &page,
-            &page.id,
-            "page",
-            "create",
-            page.revision,
-            Some(page.body.clone()),
-            None,
-            input.actor.as_deref(),
-            input.message.as_deref(),
-        )?;
-        tx.commit()?;
-        Ok(page)
+        self.transaction(|tx| tx.create_page(input))
     }
 
     pub fn update_page(&self, input: UpdatePage) -> Result<Page, WikiError> {
-        validate_id(&input.id)?;
-        validate_revision(input.expected_revision)?;
-        validate_update_present([
-            input.title.is_some(),
-            input.quadrant.is_some(),
-            input.body.is_some(),
-            input.description.is_some(),
-            input.source_paths.is_some(),
-            input.source_revision.is_some(),
-            input.verified_at.is_some(),
-        ])?;
-        if let Some(v) = &input.title {
-            validate_title(v)?
-        }
-        if let Some(v) = &input.body {
-            validate_body(v)?
-        }
-        if let Some(Some(v)) = &input.description {
-            validate_description(Some(v))?
-        }
-        validate_metadata(input.actor.as_deref(), input.message.as_deref())?;
-        let normalized_title = input.title.as_ref().map(|v| v.trim());
-        let normalized_description = input
-            .description
-            .as_ref()
-            .map(|v| v.as_ref().map(|s| s.trim()));
-        let (paths, revision, verified) = (
-            input.source_paths.as_ref().map(|v| v.as_deref()),
-            input.source_revision.as_ref().map(|v| v.as_deref()),
-            input.verified_at.as_ref().map(|v| v.as_deref()),
-        );
-        validate_update_provenance(paths, revision, verified)?;
-        let ep = input
-            .source_paths
-            .as_ref()
-            .map(|v| encode_paths(v.as_deref()))
-            .transpose()?
-            .flatten();
-        let ev = input
-            .verified_at
-            .as_ref()
-            .map(|v| parse_timestamp(v.as_deref()))
-            .transpose()?
-            .flatten();
-        let mut conn = self.db.get_conn()?;
-        let mut tx = conn.start_transaction(TxOpts::default())?;
-        tx.exec_drop("UPDATE Page SET title=COALESCE(:title,title), quadrant=COALESCE(:quadrant,quadrant), body=COALESCE(:body,body), description=IF(:set_description, :description, description), sourcePaths=IF(:set_paths,:paths,sourcePaths), sourceRevision=IF(:set_source_revision,:source_revision,sourceRevision), verifiedAt=IF(:set_verified,:verified,verifiedAt), revision=revision+1, updatedAt=NOW(3) WHERE id=:id AND revision=:expected AND deletedAt IS NULL", params! {"title"=>normalized_title,"quadrant"=>input.quadrant.map(|q| q.as_str()),"body"=>&input.body,"set_description"=>input.description.is_some(),"description"=>normalized_description.flatten(),"set_paths"=>input.source_paths.is_some(),"paths"=>ep,"set_source_revision"=>input.source_revision.is_some(),"source_revision"=>input.source_revision.flatten(),"set_verified"=>input.verified_at.is_some(),"verified"=>ev,"id"=>&input.id,"expected"=>input.expected_revision})?;
-        if tx.affected_rows() == 0 {
-            match fetch_page(&mut tx, &input.id) {
-                Ok(_) => return Err(WikiConflictError(input.id.clone()).into()),
-                Err(WikiError::NotFound(_)) => {
-                    return Err(WikiNotFoundError(input.id.clone()).into());
-                }
-                Err(error) => return Err(error),
-            }
-        }
-        let page = fetch_page(&mut tx, &input.id)?;
-        insert_edit(
-            &mut tx,
-            &page,
-            &page.id,
-            "page",
-            "update",
-            page.revision,
-            Some(page.body.clone()),
-            None,
-            input.actor.as_deref(),
-            input.message.as_deref(),
-        )?;
-        tx.commit()?;
-        Ok(page)
+        self.transaction(|tx| tx.update_page(input))
     }
 
     pub fn delete_page(&self, input: DeleteItem) -> Result<DeleteResult, WikiError> {
@@ -488,80 +605,11 @@ impl Wiki {
     }
 
     pub fn create_section(&self, input: CreateSection) -> Result<Section, WikiError> {
-        validate_id(&input.page_id)?;
-        validate_id(&input.id)?;
-        validate_title(&input.title)?;
-        validate_body(&input.body)?;
-        validate_metadata(input.actor.as_deref(), input.message.as_deref())?;
-        let mut conn = self.db.get_conn()?;
-        let mut tx = conn.start_transaction(TxOpts::default())?;
-        let page = fetch_page(&mut tx, &input.page_id)?;
-        let title = input.title.trim();
-        tx.exec_drop("INSERT INTO Section (id,pageId,title,body,updatedAt) VALUES (:id,:page,:title,:body,NOW(3))",params!{"id"=>&input.id,"page"=>&input.page_id,"title"=>title,"body"=>&input.body})?;
-        tx.exec_drop("UPDATE Page SET revision=revision+1,updatedAt=NOW(3) WHERE id=:id AND deletedAt IS NULL",params!{"id"=>&input.page_id})?;
-        let section = fetch_section(&mut tx, &input.page_id, &input.id)?;
-        insert_edit(
-            &mut tx,
-            &page,
-            &section.id,
-            "section",
-            "create",
-            section.revision,
-            Some(section.body.clone()),
-            Some(section.title.clone()),
-            input.actor.as_deref(),
-            input.message.as_deref(),
-        )?;
-        tx.commit()?;
-        Ok(section)
+        self.transaction(|tx| tx.create_section(input))
     }
 
     pub fn update_section(&self, input: UpdateSection) -> Result<Section, WikiError> {
-        validate_id(&input.page_id)?;
-        validate_id(&input.id)?;
-        validate_revision(input.expected_revision)?;
-        validate_update_present([input.title.is_some(), input.body.is_some()])?;
-        if let Some(v) = &input.title {
-            validate_title(v)?
-        }
-        if let Some(v) = &input.body {
-            validate_body(v)?
-        }
-        validate_metadata(input.actor.as_deref(), input.message.as_deref())?;
-        let target = format!("{}/{}", input.page_id, input.id);
-        let mut conn = self.db.get_conn()?;
-        let mut tx = conn.start_transaction(TxOpts::default())?;
-        let page = fetch_page(&mut tx, &input.page_id)?;
-        let title = input.title.as_ref().map(|v| v.trim());
-        tx.exec_drop("UPDATE Section SET title=COALESCE(:title,title),body=COALESCE(:body,body),revision=revision+1,updatedAt=NOW(3) WHERE pageId=:page AND id=:id AND revision=:expected AND deletedAt IS NULL",params!{"title"=>title,"body"=>&input.body,"page"=>&input.page_id,"id"=>&input.id,"expected"=>input.expected_revision})?;
-        if tx.affected_rows() == 0 {
-            match fetch_section(&mut tx, &input.page_id, &input.id) {
-                Ok(_) => return Err(WikiConflictError(target).into()),
-                Err(WikiError::NotFound(_)) => {
-                    return Err(WikiNotFoundError(format!("{}/{}", input.page_id, input.id)).into());
-                }
-                Err(error) => return Err(error),
-            }
-        }
-        tx.exec_drop(
-            "UPDATE Page SET revision=revision+1,updatedAt=NOW(3) WHERE id=:id",
-            params! {"id"=>&input.page_id},
-        )?;
-        let section = fetch_section(&mut tx, &input.page_id, &input.id)?;
-        insert_edit(
-            &mut tx,
-            &page,
-            &section.id,
-            "section",
-            "update",
-            section.revision,
-            Some(section.body.clone()),
-            Some(section.title.clone()),
-            input.actor.as_deref(),
-            input.message.as_deref(),
-        )?;
-        tx.commit()?;
-        Ok(section)
+        self.transaction(|tx| tx.update_section(input))
     }
 
     pub fn delete_section(&self, input: DeleteSection) -> Result<DeleteResult, WikiError> {
@@ -603,9 +651,7 @@ impl Wiki {
     }
 
     pub fn history(&self, page_id: &str) -> Result<Vec<Edit>, WikiError> {
-        validate_id(page_id)?;
-        let rows:Vec<Row>=self.db.get_conn()?.exec("SELECT id,pageId,targetId,target,operation,revision,title,quadrant,body,description,sectionTitle,sourcePaths,sourceRevision,verifiedAt,actor,message,createdAt FROM Edit WHERE pageId=:id ORDER BY createdAt ASC,id ASC",params!{"id"=>page_id})?;
-        rows.into_iter().map(edit_from_row).collect()
+        self.transaction(|tx| tx.history(page_id))
     }
 }
 

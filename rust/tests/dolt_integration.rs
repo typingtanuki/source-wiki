@@ -2,7 +2,7 @@ use source_explainer::{
     CreatePage, CreateSection, DeleteItem, DeleteSection, DoltServer, Quadrant, UpdatePage,
     UpdateSection, Wiki, WikiConflictError, WikiError,
 };
-use std::{env, path::PathBuf, process::Command};
+use std::{env, fs, path::PathBuf, process::Command};
 
 fn dolt_available() -> bool {
     let configured = env::var_os("SOURCE_WIKI_DOLT_BIN")
@@ -171,4 +171,105 @@ fn dolt_server_runs_migrations_and_preserves_wiki_history() {
     let server = DoltServer::start(data_root.path()).expect("restart existing Dolt database");
     let wiki = Wiki::new(server.pool().clone());
     assert_eq!(wiki.history(&id).unwrap().len(), 6);
+}
+#[test]
+fn markdown_import_rolls_back_every_write_when_a_later_page_is_invalid() {
+    if !dolt_available() {
+        eprintln!("Skipping Dolt integration test; install Dolt or set SOURCE_WIKI_DOLT_BIN");
+        return;
+    }
+
+    let data_root = tempfile::tempdir().expect("create isolated Dolt data root");
+    let server = DoltServer::start(data_root.path()).expect("start local Dolt SQL server");
+    let wiki = server.wiki();
+    wiki.create_page(CreatePage {
+        id: "a-first".into(),
+        title: "First".into(),
+        quadrant: Quadrant::Tutorial,
+        body: "Database version".into(),
+        description: None,
+        source_paths: None,
+        source_revision: None,
+        verified_at: None,
+        actor: None,
+        message: None,
+    })
+    .expect("create page that will be updated before the failing import");
+
+    let docs = tempfile::tempdir().expect("create temporary documentation directory");
+    let tutorials = docs.path().join("tutorials");
+    fs::create_dir_all(&tutorials).expect("create tutorials directory");
+    fs::write(
+        tutorials.join("a-first.md"),
+        "---\nid: \"a-first\"\ntitle: \"First\"\nrevision: 1\nquadrant: tutorial\n---\n\nImported version",
+    )
+    .expect("write valid page import");
+    fs::write(
+        tutorials.join("z-invalid.md"),
+        "---\nid: \"z-invalid\"\ntitle: \"Invalid\\nTitle\"\nrevision: 1\nquadrant: tutorial\n---\n\nInvalid page",
+    )
+    .expect("write invalid page import");
+
+    let sync = WikiMarkdownSync::new(&wiki, docs.path());
+    assert!(matches!(
+        sync.import(),
+        Err(SyncError::Wiki(WikiError::Validation(_)))
+    ));
+    let unchanged = wiki.query_page("a-first").unwrap().unwrap();
+    assert_eq!(unchanged.body, "Database version");
+    assert_eq!(unchanged.revision, 1);
+    assert!(wiki.query_page("z-invalid").unwrap().is_none());
+}
+#[test]
+fn source_wiki_binary_runs_init_crud_and_prime_json() {
+    if !dolt_available() {
+        eprintln!("Skipping Dolt integration test; install Dolt or set SOURCE_WIKI_DOLT_BIN");
+        return;
+    }
+
+    let project = tempfile::tempdir().expect("create temporary project");
+    let executable = env!("CARGO_BIN_EXE_source-wiki");
+    let run = |args: &[&str]| {
+        Command::new(executable)
+            .current_dir(project.path())
+            .env_remove("DOLT_DATA_DIR")
+            .args(args)
+            .output()
+            .expect("run source-wiki")
+    };
+
+    let initialized = run(&["init", "rust"]);
+    assert!(
+        initialized.status.success(),
+        "{}",
+        String::from_utf8_lossy(&initialized.stderr)
+    );
+    let created = run(&[
+        "add",
+        r#"{"id":"cli-page","title":"CLI page","quadrant":"tutorial","body":"CLI body","description":"CLI summary"}"#,
+    ]);
+    assert!(
+        created.status.success(),
+        "{}",
+        String::from_utf8_lossy(&created.stderr)
+    );
+    let read = run(&["read", "cli-page"]);
+    assert!(
+        read.status.success(),
+        "{}",
+        String::from_utf8_lossy(&read.stderr)
+    );
+    let page: source_explainer::Page = serde_json::from_slice(&read.stdout).unwrap();
+    assert_eq!(page.body, "CLI body");
+
+    let prime = run(&["prime", "--json"]);
+    assert!(
+        prime.status.success(),
+        "{}",
+        String::from_utf8_lossy(&prime.stderr)
+    );
+    let report: source_explainer::prime::PrimeReport =
+        serde_json::from_slice(&prime.stdout).unwrap();
+    assert_eq!(report.pages.len(), 1);
+    assert_eq!(report.pages[0].id, "cli-page");
 }
