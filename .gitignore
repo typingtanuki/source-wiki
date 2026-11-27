@@ -5,6 +5,8 @@ node_modules/
 src/generated/
 vendor/embedded-dolt/
 dist/
+rust/target/
+!rust/Cargo.lock
 .env
 *.db
 .beads-credential-key
