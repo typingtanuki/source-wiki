@@ -1,94 +1,80 @@
 ---
 
 id: "cli-reference"
-title: "CLI and input reference"
-revision: 22
+title: "Rust CLI and input reference"
+revision: 24
 trailingNewlines: 0
-description: "Document CLI commands, including provenance review."
+description: "Document the source-wiki CLI, its inputs, and revision-safe behavior."
 quadrant: reference
 ---
 
-# CLI and input reference
+# Rust CLI and input reference
 
-After `pnpm build`, use the package CLI `source-wiki <command>`; the repository also provides `pnpm wiki <command>` as a convenience script. Install it locally for testing with `pnpm deploy:global`. Run `source-wiki init [technology ...]` to initialize the current project's local database, update managed agent instructions in `AGENTS.md`, and replace the complete technology-hint list stored in Dolt. For example, `source-wiki init typescript java` enables both supported technology-specific hint sets; rerunning with no names clears the list. Other technology names are retained but add no specialized prime hints unless the tool supports them. `source-wiki prime` migrates the local database if needed and prints only each active page's ID, quadrant, title, and optional short description; page and section content is omitted in Markdown and JSON. Page and section content is authored through CLI mutation commands; `source-wiki generate` renders it under `docs/`, mapping `tutorial` → `tutorials/`, `how_to` → `how-tos/`, `reference` → `reference/`, and `explanation` → `explanations/`. Do not edit generated Markdown directly. `source-wiki update` imports Markdown carrying Source Wiki metadata. For legacy documents without Source Wiki frontmatter, use `source-wiki update --legacy --dry-run [docs-directory]` to preview inferred pages and sections before applying them with `source-wiki update --legacy [docs-directory]`. Neither mode is normal page authoring. The database is under `.dolt/` in the project root, or `DOLT_DATA_DIR` when set.
+Install the binary from a checkout with `cargo install --path rust`, or run it during development with `cargo run --manifest-path rust/Cargo.toml -- <command>`. The CLI is named `source-wiki`. Dolt must be installed separately and available on `PATH`; set `SOURCE_WIKI_DOLT_BIN` or `DOLT_BIN` to select another executable. `DOLT_DATA_DIR` chooses the local data root and defaults to `.dolt/`.
+
+`source-wiki init [technology ...]` initializes the local database, applies embedded SQL migrations, replaces the full technology-hint list, and updates the managed Source Wiki block in `AGENTS.md`. No technology names clears the list. Only `typescript` and `java` currently add specialized prime guidance; other names are stored without a hint section. The Dolt SQL server binds to loopback on an ephemeral port and is stopped when the command exits.
 
 ## Commands
 
 | Command | Arguments | Behavior |
 | --- | --- | --- |
-| `init` | `[technology ...]` | Initialize the current project's local Dolt database, apply migrations, and replace the configured technology list in Dolt. No names clears the list. Adds or updates a managed Source Wiki block in `AGENTS.md`. |
-| `prime` | `[--json]` | Migrates the initialized database if needed. Print only each active page's ID, quadrant, title, and optional short description; omit page and section bodies. |
-| `review` | none | Compare each page's recorded source paths and commit with the current Git working tree; print JSON review items for changed references. A changed reference requests review but does not prove the page is incorrect. |
-| `audit` | `[project-directory]` | Read-only check of documentation structure and local links; prints JSON findings and review questions. Defaults to the current project. |
-| `generate` | `[output-directory]` | Requires an initialized database. Export active pages and sections as Markdown; defaults to `./docs/`. Does not scan source files or create wiki content. |
-| `update` | `[--legacy] [--dry-run] [docs-directory]` | Import Markdown then export the normalized projection; defaults to `./docs` and accepts a project root containing `docs/`. `--legacy` infers IDs from filenames and titles from H1 headings (or filenames) for metadata-free docs. `--dry-run` previews the create/update plan without database or filesystem writes and requires `--legacy`. |
-| `setup` | none | Legacy name for database initialization and migration. |
-| `list` | `[search text]` | Active pages ordered by quadrant and ID; optional trimmed substring over ID/title/body. |
-| `read` | `<page-id>` | Print an active page and its active sections; prints `null` if absent/deleted. `get` is a compatibility alias. |
-| `add` | `'<page-json>'` | Create a page at revision 1 and its create-history entry atomically. |
-| `delete` | `<page-id>` | Soft-delete the page using its current revision; retains history. |
-| `history` | `<page-id>` | All page and section edit rows ordered by timestamp then ID, including soft-deleted content history. |
-| `create-page` | `'<json>'` | Compatibility alias for `add`. |
-| `update-page` | `'<json>'` | Update page content at an expected revision; optional description and a complete provenance tuple are supported. Append history. |
-| `delete-page` | `'<json>'` | Soft-delete the page at an expected revision and retain its history. |
-| `create-section` | `'<json>'` | Create a page-scoped section at revision 1; increment the parent page revision. |
-| `update-section` | `'<json>'` | Update a section at its expected revision; increment section and page revisions. |
-| `delete-section` | `<page-id> <section-id> <expected-revision>` | Soft-delete a section at its expected revision; increment section and page revisions. |
+| `init` | `[technology ...]` | Initialize the project database, apply migrations, replace the technology list, and update managed agent instructions. |
+| `setup` | none | Silent legacy alias for initialization. |
+| `prime` | `[--json]` | Requires an initialized database. Print active page IDs, quadrants, titles, optional descriptions, and authoring guidance; omit page and section bodies. |
+| `review` | none | Requires an initialized database and Git. Compare recorded source paths with the working tree and print JSON review items; a result requests review but does not prove the page is wrong. |
+| `audit` | `[project-directory]` | Read-only documentation audit that prints JSON findings and review questions. Does not access Dolt. |
+| `list` | `[search text]` | Print active pages in quadrant/ID order; a term searches IDs, titles, and bodies. |
+| `read`, `get` | `<page-id>` | Print an active page and its sections; prints `null` if absent or deleted. `get` aliases `read`. |
+| `add`, `create-page` | `'<page-json>'` | Create a page at revision 1 and record its edit history. `create-page` aliases `add`. |
+| `update-page` | `'<page-json>'` | Update fields using the current positive `expectedRevision`; supports optional description and complete provenance. |
+| `delete` | `<page-id>` | Soft-delete an active page using its current revision. |
+| `delete-page` | `'<page-json>'` | Soft-delete using `id` and `expectedRevision`. |
+| `create-section` | `'<section-json>'` | Create a page-scoped section at revision 1; increments the parent page revision. |
+| `update-section` | `'<section-json>'` | Update a section using its current revision; increments both revisions. |
+| `delete-section` | `<page-id> <section-id> <expected-revision>` | Soft-delete a section using its current revision; increments both revisions. |
+| `history` | `<page-id>` | Print all page and section edit snapshots, including soft-deleted content. |
+| `generate` | `[output-directory]` | Requires an initialized database. Render active pages and sections as Markdown; defaults to `./docs`. Does not delete obsolete files. |
+| `update` | `[--legacy] [--dry-run] [docs-directory]` | Explicitly import Markdown then regenerate the projection. `--legacy` infers IDs/titles from metadata-free files; `--dry-run` previews legacy changes without writes and requires `--legacy`. |
 
-Examples:
+Examples (quote JSON according to your shell):
 
 ```sh
-pnpm deploy:global
 source-wiki init
 source-wiki prime
 source-wiki prime --json
-source-wiki review
 source-wiki list
 source-wiki read first-steps
 source-wiki add '{"id":"release-notes","title":"Release notes","quadrant":"reference","body":"Version 1.","description":"A concise record of project releases."}'
-source-wiki update-page '{"id":"release-notes","expectedRevision":1,"body":"Version 1.1.","description":"Tracks published release changes."}'
-source-wiki delete release-notes
+source-wiki update-page '{"id":"release-notes","expectedRevision":1,"body":"Version 1.1."}'
+source-wiki history release-notes
 source-wiki generate
-# preview metadata-free legacy Markdown without applying changes
 source-wiki update --legacy --dry-run docs
-# apply the reviewed legacy migration
 source-wiki update --legacy docs
-# explicit import of externally edited Markdown with Source Wiki metadata
 source-wiki update
-source-wiki history first-steps
-source-wiki create-section '{"pageId":"first-steps","id":"verify","title":"Verify setup","body":"Run the test suite."}'
-source-wiki update-section '{"pageId":"first-steps","id":"verify","expectedRevision":1,"body":"Run pnpm test."}'
-source-wiki delete-section first-steps verify 2
+source-wiki help update
 ```
 
-Use `source-wiki help <command>` or `<command> --help` for command-specific usage; `--help` and `-h` are recognized command flags. Unknown flags fail instead of becoming path/argument values. The prime guide applies a proportionate, risk-based documentation baseline, makes topic requirements conditional on verified capabilities, permits justified not-applicable outcomes, and scales depth to project complexity and risk. It avoids fixed artifact requirements. The guide also documents optional page provenance and the `review` queue. `prime --json` includes the same guide in its `guide` field. The page list contains only quadrant, title, and optional description; read a page for full content. Deleted content remains available through `history` but is not current context. `generate` exports database state to Markdown without importing files or scanning source. Prime includes active pages from the current project's local wiki, not static project facts from the Source Wiki tool's own repository. The guide requires verifying claims against this repository and its manifests, lockfiles, toolchain pins, workflows, code, and history before reusing or adding them. Use `update` only for explicit imports; normal page authoring uses CLI mutations.
+Mutation inputs are JSON objects; one shell argument must contain the complete JSON. See the [Rust API reference](api-reference.md) for input types and validation rules. The CLI writes pretty JSON to stdout for structured results, initialization status to stdout, and errors to stderr with a nonzero exit code. `setup` is silent. Unknown flags are rejected; use `source-wiki help [command]` or `<command> --help`.
 
-JSON is one shell argument. The examples use POSIX single-quote syntax; in shells with different quoting rules, pass equivalent JSON. `pnpm db:migrate` is an alias for setup/migration application, not a Prisma network migration command. See [Schema migrations](../how-tos/schema-migrations.md).
+## Input rules and failures
 
-## Input, output, and failures
+IDs are 1–191 ASCII characters matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`. Titles are trimmed, contain 1–255 UTF-16 code units, and cannot contain CR/LF. Bodies are limited to 1,000,000 UTF-16 code units; empty bodies are allowed. Descriptions are optional, trimmed, non-empty when set, and at most 500 characters. Revisions must be positive integers. Actor/message limits are 191/1,000 characters. Quadrants are `tutorial`, `how_to`, `reference`, and `explanation`.
 
-Mutation payloads are JSON objects. Required and optional fields, limits, returns, and errors are documented in the [API reference](api-reference.md). Updates/deletes require a positive integer `expectedRevision`. The CLI writes pretty JSON to stdout for non-undefined results; `init` reports the database path, `setup` is silent, and errors go to stderr with a nonzero exit status. A duplicate ID is a database constraint error, not `WikiConflictError`.
+Page provenance is an all-or-none tuple: up to 100 unique project-relative `sourcePaths`, a 40- or 64-character hexadecimal Git hash in `sourceRevision`, and an ISO-8601 `verifiedAt`. On updates, omit all three to preserve them or pass all three as `null` to clear them. See [optional provenance and review](cli-reference/page-provenance.md).
 
-The implementation validates IDs as 1–191 characters matching `^[A-Za-z0-9][A-Za-z0-9._-]*$`, trims titles to 1–255 non-whitespace characters without CR/LF, limits Markdown bodies to 1,000,000 characters, and caps optional actor/message strings at 191/1,000 characters. See the [quadrant and identifier reference](cli-reference/quadrant-and-ids.md).
-
-## Evidence gathering
-
-The `prime` guide directs authors to inventory entry points and integrations, trace important operations and failures, record evidence and uncertainty, and check examples against the real interface before publishing.
+`WikiError::NotFound` represents a missing/soft-deleted item; `WikiError::Conflict` represents a stale expected revision. Other validation and database errors remain distinguishable. Markdown imports parse every recognized input and preflight revisions before applying mutations in one SQL transaction; an import error rolls back its page and section writes. `update` exports after the database transaction commits, so if filesystem export fails, rerun `source-wiki generate` to repair the projection.
 
 ## Documentation audit
 
-Run `source-wiki audit [project-directory]` to inspect the project without modifying its database or files. The JSON report separates deterministic `findings` from `review` questions; it does not certify semantic accuracy or completeness. Resolve applicable findings and review capability-dependent requirements against the project.
+Run `source-wiki audit [project-directory]` without modifying files or database state. The report separates deterministic findings from review questions; it does not certify semantic accuracy or completeness.
 
 ## Quality commands
 
 ```sh
-pnpm exec prisma validate
-pnpm lint
-pnpm lint:md
-pnpm build
-pnpm test
+cargo fmt --manifest-path rust/Cargo.toml -- --check
+cargo clippy --locked --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path rust/Cargo.toml
+cargo build --locked --release --manifest-path rust/Cargo.toml
 ```
 
-`@biomejs/biome` is a runtime dependency because `generate` and successful `update` exports validate all rendered Markdown before writing. Formatter failures or changes to Source Wiki frontmatter abort the export.
-
-The integration tests create a temporary embedded Dolt database; they do not need a server or the repository's `.dolt/` data. Build prerequisites are Go, pkg-config, and ICU; see [Contribute and test](../how-tos/contribute-and-test.md).
+The CI workflow is configured to run these checks on native Windows, Linux, and macOS runners with Dolt installed. It does not publish binaries. See [Contribute and test](../how-tos/contribute-and-test.md) for setup and the [schema migration guide](../how-tos/schema-migrations.md) for SQL changes.

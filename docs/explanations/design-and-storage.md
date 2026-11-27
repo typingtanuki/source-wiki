@@ -1,43 +1,38 @@
 ---
 
 id: "design-and-storage"
-title: "Design and storage model"
-revision: 10
+title: "Rust and Dolt storage design"
+revision: 13
 trailingNewlines: 0
-description: "Explain the wiki architecture and storage model."
+description: "Explain the Rust runtime, Dolt server boundary, revisions, history, and Markdown projection."
 quadrant: explanation
 ---
 
-# Design and storage model
+# Rust and Dolt storage design
 
-The project is a local, queryable, revision-aware knowledge base for agents and developers. TypeScript owns the application API, Zod owns input validation, Prisma owns ORM query generation, and a Go child process embeds Dolt as the storage engine. The data directory is canonical; `docs/` is a reviewable Markdown projection.
+## Overview
+
+Source Explainer is a local Rust library and CLI for a revision-aware project wiki. Dolt is the durable relational store; tracked Markdown under `docs/` is a generated projection. The Rust program does not embed Dolt's storage engine: it owns a Dolt SQL server subprocess and connects through the MySQL protocol on loopback.
 
 ## Why these layers
 
-- **TypeScript library and CLI:** public language/API for project consumers; no HTTP service or daemon is needed.
-- **Prisma 7 with the MySQL provider:** existing model schema, generated types, relational operations, and transactions remain in TypeScript.
-- **Custom adapter and Go helper:** Prisma's network-oriented MySQL adapter cannot call an in-process Go engine directly. The adapter sends SQL and typed parameters to a helper over private stdin/stdout; the helper calls Dolt's embedded `database/sql` driver. This is a local process boundary, not a SQL server or TCP listener.
-- **Dolt:** durable relational data with Dolt storage/version-control capabilities. Application edit rows are the per-mutation audit trail; writes do not automatically create Dolt commits.
-- **Markdown files:** deterministic, reviewable projection under `docs/`. Source Wiki page content is authored through CLI mutations; external Markdown imports are explicit. The projection is not a second database, and missing files are not deletes.
+- **Rust CLI and library:** command workflows, input validation, Markdown sync, audit, provenance review, and wiki operations live in one crate.
+- **Dolt CLI and SQL server:** the external `dolt` executable initializes the database and serves SQL from the local data directory. `DoltServer` binds the server to `127.0.0.1` on an ephemeral port, and the Rust `mysql` client connects to it.
+- **Relational schema and SQL migrations:** checked-in scripts under `migrations/` are embedded in the binary and applied on server startup. There is no Prisma or runtime code generation.
+- **Markdown files:** the database is canonical. `source-wiki generate` writes an inspectable projection; imports are explicit, and absent files do not delete database content.
+
+Dolt can version database state, but the application does not issue a Dolt commit per page mutation. The `Edit` table is the per-mutation application history; an edit row does not imply a Dolt commit.
 
 ## Revision and history invariants
 
-A page has its own monotonically increasing revision. Sections have independent revisions scoped by `(pageId, id)`. Every section mutation also increments its parent page revision, so page consumers can notice any section-level change. Every successful create/update/soft-delete and its `Edit` snapshot are in one Prisma transaction. An expected revision is checked in the same transaction as the update; stale updates fail instead of overwriting a concurrent change.
+Pages have monotonically increasing revisions. Sections have independent revisions scoped by `(pageId, id)`; each section mutation also increments its parent page revision. Updates/deletes require the expected current revision. Content changes and their `Edit` snapshots run inside the same SQL transaction, so a failed write does not leave a partial history entry. Markdown imports preflight revisions and apply all page/section mutations in one database transaction; failures roll back the whole import.
 
-Page/section deletion sets `deletedAt`; it does not erase rows. Reads omit soft-deleted items, while `history(pageId)` retains their edit snapshots. A page delete does not individually soft-delete its section rows. Physical deletion is not the API's delete operation and is constrained by the foreign keys.
+Deletes set `deletedAt` and retain rows/history. Reads omit soft-deleted items; `history(pageId)` still returns their snapshots. Page deletion does not separately soft-delete section rows. This is an application audit trail, not a tamper-proof security log; users with access to the local Dolt files can alter it.
 
-## Local runtime and migrations
+## Runtime, data, and security boundaries
 
-The data root defaults to `.dolt/`; the Dolt database inside it is `source_explainer`. One Prisma client owns one helper process. Do not open the same data directory from multiple processes concurrently. The helper disables Dolt telemetry. Go's embedded driver uses ICU through cgo, so building requires Go 1.26.5+, pkg-config, and ICU development files; runtime needs compatible ICU shared libraries.
+The data root defaults to `.dolt/`; `DOLT_DATA_DIR` selects another root. The Dolt database name is `source_explainer`. `SOURCE_WIKI_DOLT_BIN` and `DOLT_BIN` override executable discovery. The server disables Dolt telemetry, creates a random root password persisted under the data root, revokes SQL FILE privilege, and accepts connections only on IPv4 loopback. Protect the data directory as local application state; do not concurrently start independent server processes against the same root. Keep the `DoltServer` owner alive while its `Wiki` pool is in use; dropping it stops the server process.
 
-`prisma/schema.prisma` is the model source. SQL migration files are generated with Prisma's schema-diff tooling and applied by the helper, which tracks migration names in `_WikiMigration`. Prisma's normal SQL migration service cannot connect through this private adapter. Existing migration/baseline caveats are documented in [Schema migrations](../how-tos/schema-migrations.md).
+## Markdown projection and failure boundary
 
-## Disk projection
-
-Exports use stable quadrant/page paths, frontmatter IDs/revisions, temporary files, and rename. Imports validate all files and known revision conflicts before applying changes sequentially through normal mutations. The directory is not transactional: database failures or concurrent changes during application can still leave partial changes. Missing files never imply deletion, and export does not prune obsolete projections. See [Markdown sync](markdown-sync.md).
-
-## Further reading
-
-- [Embedded runtime architecture](embedded-runtime.md) explains the adapter/helper protocol and process constraints.
-- [Data model](../reference/data-model.md) lists tables, fields, relationships, and indexes.
-- [Why keep two history layers?](design-and-storage/why-two-history-layers.md) distinguishes edit history from Dolt commits.
+Export renders every active page and section before writing, then replaces each destination via a temporary sibling and rename. It does not prune files. Each file replacement is atomic where the host filesystem supports rename; a failure while writing a multi-file projection can leave earlier files updated. Database import is atomic, but `source-wiki update` exports only after the import transaction commits; if export fails, rerun `source-wiki generate` to repair the projection. See [Markdown sync](markdown-sync.md), [runtime](embedded-runtime.md), and [schema migrations](../how-tos/schema-migrations.md).

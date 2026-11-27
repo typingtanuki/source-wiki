@@ -2,15 +2,15 @@
 
 id: "maintain-wiki"
 title: "Maintain pages, sections, and Markdown"
-revision: 15
-trailingNewlines: 0
-description: "Maintain wiki pages, sections, and Markdown projections."
+revision: 17
+trailingNewlines: 1
+description: "Maintain wiki content with Rust CLI/API revision checks and transactional Markdown synchronization."
 quadrant: how_to
 ---
 
 # Maintain pages, sections, and Markdown
 
-Use the `source-wiki` CLI or the TypeScript `Wiki` API. Both route mutations through Zod validation, Prisma transactions, optimistic revision checks, and the edit-history table. Treat the revision returned by each read as a concurrency token; never guess or silently retry a stale write.
+Use the `source-wiki` CLI or the Rust `source-explainer` library. Both route mutations through Rust validation, optimistic revision checks, and the edit-history table. Treat the revision returned by each read as a concurrency token; never guess or silently retry a stale write.
 
 ## Page workflow
 
@@ -20,14 +20,14 @@ Read the page and record its current revision:
 source-wiki read first-steps
 ```
 
-Pass that exact revision to an update or delete. Page updates may change title, quadrant, body, description, or the complete provenance tuple; pass the current revision. A successful page update increments its revision once and records a snapshot in `Edit`.
+Pass that exact revision to an update or delete. Page updates may change title, quadrant, body, description, or the complete provenance tuple. A successful update increments the page revision and records an `Edit` snapshot in the same SQL transaction.
 
 ```sh
 source-wiki update-page '{"id":"first-steps","expectedRevision":4,"body":"Updated Markdown body.","actor":"agent","message":"Clarify setup"}'
 source-wiki history first-steps
 ```
 
-Delete is a soft delete: it sets `deletedAt`, increments the page revision, and records the old page content. The page disappears from list/get, but its history remains. Existing section and edit rows are not physically removed.
+Delete is a soft delete: it sets `deletedAt`, increments the page revision, and records the old page content. The page disappears from active reads, but its history remains. Existing section and edit rows are not physically removed.
 
 ## Section workflow
 
@@ -35,19 +35,18 @@ Sections use stable IDs scoped to a page. Create with `pageId`, `id`, `title`, a
 
 ## Markdown workflow
 
-For normal authoring, do not edit generated Markdown. Read the current page/section, mutate it through the `source-wiki` CLI, then regenerate the projection:
+For normal authoring, mutate through the `source-wiki` CLI, then regenerate the projection:
 
 ```sh
 source-wiki read <page-id>
 source-wiki update-page '<page-json>'
 source-wiki generate
-pnpm lint:md
 ```
 
-The page is `<root>/<category>/<page-id>.md`; its sections are in `<root>/<category>/<page-id>/<section-id>.md`. Missing files never mean deletion, and export does not remove obsolete or untracked files. Use CLI/API deletion operations to remove content. `source-wiki update` validates every file and checks known revision conflicts before applying page/section changes in one database transaction; failures roll back the import. After an error, inspect `source-wiki read`/`source-wiki history` and regenerate from the database before continuing.
+The page is `<root>/<category>/<page-id>.md`; sections are in `<root>/<category>/<page-id>/<section-id>.md`. Missing files never mean deletion, and export does not remove obsolete or untracked files. Use explicit delete commands to remove content. `source-wiki update` parses and validates files, checks revision conflicts, and applies all page/section changes in one database transaction. The database transaction commits before the command exports Markdown; if export fails, rerun `source-wiki generate` after fixing the filesystem. See [Markdown synchronization](../explanations/markdown-sync.md).
 
-For stale external content, preserve it separately, compare it with `source-wiki read` and `source-wiki history`, choose or merge the desired content, then apply it with `source-wiki update-page` or `source-wiki update-section` using the latest revision. Run `source-wiki generate` afterward. Do not edit generated Markdown or frontmatter by hand; see [Resolve conflicts](maintain-wiki/resolve-conflicts.md).
+For stale external content, preserve it separately, compare with `source-wiki read` and `source-wiki history`, merge the desired content, then apply it with `source-wiki update-page` or `source-wiki update-section` using the latest revision. Regenerate afterward; never edit generated Markdown or frontmatter by hand. See [Resolve conflicts](maintain-wiki/resolve-conflicts.md).
 
 ## API lifecycle
 
-Create one client for a data directory, construct `Wiki`, and always disconnect in `finally`. Do not concurrently open the same Dolt directory from separate Prisma clients or processes. See the complete [TypeScript API reference](../reference/api-reference.md).
+Create one `DoltServer` for a data directory, use its `Wiki` pool, and keep the server alive until operations finish; dropping it stops the Dolt subprocess. Do not concurrently start independent processes against the same data directory. See the [Rust API reference](../reference/api-reference.md).

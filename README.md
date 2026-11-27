@@ -1,0 +1,47 @@
+# Source Explainer
+
+Source Explainer is a Rust library and `source-wiki` CLI for maintaining a revision-aware project wiki in Dolt. Wiki pages and sections have optimistic revisions and edit history; `docs/` is a generated Markdown projection.
+
+## Prerequisites
+
+- Rust 1.85 or newer. Install with [rustup](https://rustup.rs/).
+- The Dolt command-line executable on `PATH`. Install for [Linux](https://docs.dolthub.com/introduction/installation/linux), [Windows](https://docs.dolthub.com/introduction/installation/windows), or [macOS](https://docs.dolthub.com/introduction/installation/mac).
+
+Dolt is a separate runtime prerequisite. Source Explainer starts a local SQL server bound to loopback, uses a randomly selected port, applies embedded SQL migrations, authenticates with a generated root password stored under the data directory, and stops the server when the command or `DoltServer` owner exits. The `DOLT_DATA_DIR` environment variable selects the data root; it defaults to `.dolt/`. The database name is `source_explainer`. Keep this directory: it contains the wiki and credentials.
+
+Set `SOURCE_WIKI_DOLT_BIN` or `DOLT_BIN` to the Dolt executable path when it is not discoverable on `PATH`.
+
+## Install and use
+
+Install the CLI from a checkout:
+
+```sh
+cargo install --path rust
+source-wiki init
+source-wiki prime
+```
+
+Create and read a page:
+
+```sh
+source-wiki add '{"id":"first-steps","title":"First steps","quadrant":"tutorial","body":"Install Dolt and initialize the wiki.","description":"Set up and verify a local project wiki."}'
+source-wiki read first-steps
+```
+
+Use `source-wiki update-page`, `update-section`, and deletion commands with the current revision returned by `read`. Updates and deletes are optimistic; stale revisions fail rather than overwrite newer data. `source-wiki generate` renders active pages and sections under `docs/`. Do not edit generated Source Wiki Markdown or frontmatter directly; author through the CLI and regenerate.
+
+## Develop and verify
+
+```sh
+cargo fmt --manifest-path rust/Cargo.toml -- --check
+cargo clippy --locked --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path rust/Cargo.toml
+cargo build --locked --release --manifest-path rust/Cargo.toml
+```
+
+The quality workflow is configured to build, test, and run Clippy on native Windows, Linux, and macOS runners. Migration SQL lives under `migrations/` and is embedded in the Rust binary; see [schema migration guidance](docs/how-tos/schema-migrations.md), the [CLI reference](docs/reference/cli-reference.md), and the [project overview](docs/explanations/project-overview.md).
+
+## Documentation
+
+- [Tutorials](docs/tutorials/), [how-to guides](docs/how-tos/), [references](docs/reference/), and [explanations](docs/explanations/).
+- [Project roadmap](ROADMAP.md).

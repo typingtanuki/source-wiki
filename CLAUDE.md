@@ -5,7 +5,9 @@ This file provides instructions and context for AI coding agents working on this
 <!-- BEGIN SOURCE-WIKI MANAGED INSTRUCTIONS -->
 ## Source Wiki
 
-Run `source-wiki init` first to initialize the local database. Then run `source-wiki prime` to load the complete active wiki into agent context before answering project questions. Use `source-wiki read <page-id>`, `source-wiki add '<json>'`, and `source-wiki delete <page-id>` to manage pages. Run `source-wiki generate` to export the database wiki as Markdown under `wiki/`; use `source-wiki update` to import Markdown changes.
+Run `source-wiki init [technology ...]` to initialize the local Dolt database and replace its technology hints; no names clears the list. Then run `source-wiki prime` before answering project questions. Use `source-wiki list` and `source-wiki read` to inspect pages. Manage page and section content with `source-wiki add`, `update-page`, `delete`, `create-section`, `update-section`, and `delete-section`, always reading first and passing the current revision. Include a concise description when creating or updating a page.
+
+Run `source-wiki generate` to render pages under `docs/`. Never edit generated Markdown or frontmatter directly; import external edits only with an explicit `source-wiki update` request.
 <!-- END SOURCE-WIKI MANAGED INSTRUCTIONS -->
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->
@@ -66,18 +68,21 @@ This protocol applies when ending a Beads implementation workflow. It is subordi
 
 ## Build & Test
 
-_Add your build and test commands here_
+Install Rust 1.85+ and the Dolt CLI for the host platform. Build and test from the repository root:
 
-```bash
-# Example:
-# npm install
-# npm test
+```sh
+cargo fmt --manifest-path rust/Cargo.toml -- --check
+cargo clippy --locked --manifest-path rust/Cargo.toml --all-targets -- -D warnings
+cargo test --locked --manifest-path rust/Cargo.toml
+cargo build --locked --release --manifest-path rust/Cargo.toml
 ```
+
+The quality workflow is configured for native Windows, Linux, and macOS hosts. Dolt is a separate runtime prerequisite; `DOLT_DATA_DIR` selects the data root and defaults to `.dolt/`.
 
 ## Architecture Overview
 
-_Add a brief overview of your project architecture_
+The `rust/` crate provides the `source-wiki` CLI and library. `DoltServer` owns a loopback-only Dolt SQL server process, applies the embedded SQL migrations from `migrations/`, and exposes a `Wiki` backed by MySQL protocol connections. The Dolt database is canonical; `docs/` contains the generated Markdown projection.
 
 ## Conventions & Patterns
 
-_Add your project-specific conventions here_
+Keep validation, revisions, and edit-history writes together in `Wiki` transactions. Use the current revision for every update or deletion. Treat Markdown imports as explicit operations and preserve the database when files are missing. Author generated Source Wiki documentation through the CLI, never by editing its Markdown projection.

@@ -1,16 +1,18 @@
 ---
 
 id: "markdown-sync"
-title: "Markdown projection and synchronization model"
-revision: 11
+title: "Markdown projection and synchronization"
+revision: 14
 trailingNewlines: 0
-description: "Explain Markdown projection, import, and conflict behavior."
+description: "Explain Rust Markdown serialization, atomic imports, legacy preview, and export recovery."
 quadrant: explanation
 ---
 
-# Markdown projection and synchronization model
+# Markdown projection and synchronization
 
-The database is canonical; `WikiMarkdownSync` renders pages into `docs/` for version control. Normal authoring uses `source-wiki` page/section commands, followed by `source-wiki generate`; import is explicit and revision-aware, not a filesystem watcher or bidirectional database replacement.
+## Overview
+
+The Dolt database is canonical; Rust `WikiMarkdownSync` renders active pages into `docs/` for version control. Normal authoring uses `source-wiki` page/section commands followed by `source-wiki generate`. Import is explicit and revision-aware; there is no filesystem watcher or bidirectional database replacement.
 
 ## File layout and representation
 
@@ -21,31 +23,28 @@ For each active page, export writes:
 <root>/<category>/<page-id>/<section-id>.md
 ```
 
-The category folders are `tutorials`, `how-tos`, `reference`, and `explanations`, mapped from the four stored quadrants. Frontmatter uses JSON-quoted `id` and `title`, `revision`, and `trailingNewlines`; page frontmatter also includes `quadrant` and includes a JSON-quoted `description` when set. Omitted descriptions preserve existing values on import; explicit `description: null` clears one. A blank line follows the opening `---` delimiter so Biome's Markdown formatter preserves the metadata layout. Section frontmatter omits `quadrant`. An H1 must match the frontmatter title when present. Remaining file text is the Markdown body. The trailing-newline count preserves the body's final newline state across an export/import round trip.
+The category folders are `tutorials`, `how-tos`, `reference`, and `explanations`, mapped from the four stored quadrants. Frontmatter uses JSON-quoted `id` and `title`, a positive `revision`, and `trailingNewlines`; page frontmatter also includes `quadrant`, optional `description`, and optional provenance. Section frontmatter omits page-only fields. Generated Markdown uses canonical LF line endings and JSON strings, not a YAML dependency. If an H1 is present it must match the frontmatter title. The trailing-newline count preserves body-ending newlines across export/import.
 
 ## Export
 
-`render()` materializes all active pages and sections as `{file, content}` records without writing. Before writing any file, `export()` passes every rendered document through Biome in memory. It rejects formatter errors and any formatter change to Source Wiki frontmatter, but preserves the database Markdown instead of rewriting body text; no file is written until the complete batch passes. It then writes each destination using a unique temporary sibling followed by rename. Tests verify serializer/frontmatter compatibility and that a later formatter failure leaves earlier destinations untouched. Export is repeatable for unchanged database content and protects an individual file from a partial write. It does not delete files for soft-deleted pages/sections or remove untracked files; inspect obsolete projections manually.
+`render()` materializes all active pages and sections as destination/content pairs without writing. `export()` renders the full database projection before creating output directories, then writes each file through a temporary sibling and rename. Serialization is canonical in Rust; no Node, Biome, or formatter subprocess is required. Export does not prune stale files for deleted pages/sections, and a failure during a multi-file write can leave earlier files updated. Rerun `source-wiki generate` after resolving filesystem errors.
 
-## Import
+## Frontmatter import
 
-`import()` reads the four known quadrant directories in stable order, parses every recognized page and section file, validates frontmatter, paths, IDs, and mutation inputs, then performs conflict preflight and all writes inside one database transaction. For each item:
+`import()` reads the four known quadrant folders, parses recognized page/section Markdown, validates file paths and metadata, then performs revision preflight and every page/section mutation inside one SQL transaction:
 
-- Missing database item: create it through `Wiki`, with a normal edit-history row.
-- Matching revision and changed content: update using the current revision, recording history.
-- Mismatched revision but identical content: treat as already synchronized.
-- Mismatched revision and different content: throw `WikiConflictError` instead of overwriting.
+- A missing active item is created unless its ID appears in deletion history.
+- Matching revision plus changed content is updated and recorded in `Edit`.
+- A mismatched revision with identical content is already synchronized.
+- A mismatched revision with changed content fails with a conflict instead of overwriting.
+- Missing files are ignored; use explicit delete commands to remove content.
 
-It returns IDs of changed pages and sections. A file deletion is ignored; use the explicit API/CLI delete operation instead. Page moves between quadrant directories and mismatched metadata are rejected.
+The result lists changed page and section IDs. A file in the wrong quadrant folder or a path inconsistent with its frontmatter is rejected. An import failure rolls back all database writes made by that import.
 
 ## Legacy migration
 
-`update --legacy` imports metadata-free Markdown from the four Diataxis category folders. The page ID comes from the Markdown filename, the quadrant from its category folder, and the title from the first H1; without an H1, the filename becomes a readable title. Section IDs/titles follow the same filename/H1 rules under `<category>/<page-id>/`. Legacy files with existing frontmatter are rejected rather than silently discarding metadata.
+`source-wiki update --legacy` imports metadata-free Markdown from the four category folders. Page/section IDs come from filenames, quadrant from the page folder, and titles from an H1 or a readable filename fallback. Existing frontmatter is rejected rather than silently discarded. `source-wiki update --legacy --dry-run` reads the initialized database and returns current/proposed values and create/update/unchanged actions without database or filesystem writes. Applying legacy mode uses the normal mutations, then exports the projection.
 
-`update --legacy --dry-run` reads the initialized database and returns a JSON plan containing each inferred item, its current value, proposed value, and create/update/unchanged action. It performs no database or filesystem writes. Applying the legacy mode uses normal page/section mutations and history, then exports the normalized projection. Unrepresented database pages are not deleted.
+## Recovery boundary
 
-## Failure and recovery boundary
-
-The preflight and writes share one transaction. A rejected import, including a database/write failure or concurrent revision conflict during apply, rolls back every page and section mutation in that import. After failure, no imported changes are applied; query/history and export remain useful when diagnosing external database changes. Each mutation still records its normal edit-history row in the same transaction.
-
-For an explicit Markdown import conflict, preserve the external content outside generated `docs/`, inspect the current page with `source-wiki read` and `source-wiki history`, then apply the chosen content through `source-wiki update-page` or `source-wiki update-section` using the current revision. Run `source-wiki generate` afterward. Missing files never represent deletion, and export intentionally avoids destructive cleanup. See [Conflict recovery](../how-tos/maintain-wiki/resolve-conflicts.md).
+The `update` command commits the database import before exporting Markdown. If the export phase fails, database mutations remain committed and the projection may be stale; after repairing the filesystem, run `source-wiki generate`. For a revision conflict, inspect `source-wiki read` and `source-wiki history`, merge externally, then use `source-wiki update-page` or `update-section` with the current revision. See [Conflict recovery](../how-tos/maintain-wiki/resolve-conflicts.md).

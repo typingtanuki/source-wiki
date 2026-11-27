@@ -1,59 +1,61 @@
 ---
 
 id: "data-model"
-title: "Database schema reference"
-revision: 7
+title: "Dolt schema reference"
+revision: 11
 trailingNewlines: 0
-description: "Describe the database models and relationships."
+description: "Describe the Dolt tables, revisions, history, provenance, and SQL migrations."
 quadrant: reference
 ---
 
-# Database schema reference
+# Dolt schema reference
 
-`prisma/schema.prisma` defines the relational models. The provider is MySQL because Prisma generates MySQL SQL; at runtime, the custom adapter executes that SQL in the embedded Dolt Go engine. The initial SQL is checked in at `prisma/migrations/20261027120000_init/migration.sql`.
+The Rust runtime applies checked-in SQL migrations from `migrations/` to the Dolt database using the MySQL protocol. There is no Prisma schema or generated ORM client. `rust/src/wiki.rs` owns row mapping, validation, and the data operations; `rust/src/server.rs` embeds and applies the migrations.
 
 ## Enumerations
 
-- `Quadrant`: `tutorial`, `how_to`, `reference`, `explanation`.
-- `EditOperation`: `create`, `update`, `delete`.
-- `EditTarget`: `page`, `section`.
+- `quadrant`: `tutorial`, `how_to`, `reference`, or `explanation`.
+- `Edit.operation`: `create`, `update`, or `delete`.
+- `Edit.target`: `page` or `section`.
 
 ## `Page`
 
-| Field | Type/constraint | Meaning |
+| Field | SQL type/constraint | Meaning |
 | --- | --- | --- |
 | `id` | `VARCHAR(191)`, primary key | Stable path-safe page ID. |
-| `title` | `VARCHAR(255)` | Display title; Zod trims on mutation. |
-| `quadrant` | `Quadrant` enum | Diátaxis category. |
-| `body` | `LONGTEXT` | Markdown content. |
-| `revision` | `INT`, default 1 | Optimistic concurrency token; incremented by page and section mutations. |
-| `createdAt` | `DATETIME`, default now | Creation timestamp. |
-| `updatedAt` | `DATETIME`, Prisma-managed | Updated on page writes, including section writes that increment the page. |
-| `deletedAt` | nullable `DATETIME` | Soft-delete marker; null means active. |
+| `title` | `VARCHAR(255)` | Display title, trimmed by Rust validation. |
+| `quadrant` | enum | Diátaxis category. |
+| `body` | `LONGTEXT` | Markdown body. |
+| `revision` | integer, default 1 | Optimistic token; page and section mutations increment it. |
+| `createdAt`, `updatedAt` | `DATETIME(3)` | Creation/update times. |
+| `deletedAt` | nullable `DATETIME(3)` | Soft-delete marker. |
+| `description` | nullable `VARCHAR(500)` | Concise summary displayed by prime. |
+| `sourcePaths` | nullable `LONGTEXT` | JSON array of project-relative source paths. |
+| `sourceRevision` | nullable `VARCHAR(64)` | Full Git commit hash for source verification. |
+| `verifiedAt` | nullable `DATETIME(3)` | Source verification time. |
 
-Index: `(quadrant, deletedAt)` supports category/active filtering. Relationships: a page has many sections and edit rows.
+The `Page(quadrant, deletedAt)` index supports category/active filtering. A page has many sections and edit-history rows.
 
 ## `Section`
 
-| Field | Type/constraint | Meaning |
+| Field | SQL type/constraint | Meaning |
 | --- | --- | --- |
-| `pageId` | `VARCHAR(191)`, foreign key | Parent page. |
-| `id` | `VARCHAR(191)` | Stable ID scoped to the parent. |
-| `(pageId, id)` | composite primary key | A section ID can be reused on another page, not within one page. |
-| `title` | `VARCHAR(255)` | Section title. |
-| `body` | `LONGTEXT` | Markdown section body. |
-| `revision` | `INT`, default 1 | Section optimistic concurrency token. |
-| `createdAt`, `updatedAt` | `DATETIME` | Creation and Prisma-managed update times. |
-| `deletedAt` | nullable `DATETIME` | Soft-delete marker. |
+| `pageId`, `id` | composite primary key | Section IDs are unique within a page. |
+| `pageId` | foreign key to `Page(id)` | Parent page. |
+| `title` | `VARCHAR(255)` | Display title. |
+| `body` | `LONGTEXT` | Markdown body. |
+| `revision` | integer, default 1 | Section optimistic token. |
+| `createdAt`, `updatedAt` | `DATETIME(3)` | Creation/update times. |
+| `deletedAt` | nullable `DATETIME(3)` | Soft-delete marker. |
 
-The schema indexes `(pageId, deletedAt)`. The FK references `Page(id)`; Prisma's migration uses restrictive delete semantics and cascading key updates. A section mutation also increments the parent's page revision.
+The `Section(pageId, deletedAt)` index supports active-section reads. The foreign key restricts physical page deletion and cascades key updates. Section mutations also increment the parent page revision.
 
 ## `Edit`
 
-Each successful mutation stores an immutable-by-API snapshot. Fields include a UUID `id`; page ID; target ID; target kind; operation; resulting target revision; parent page title/quadrant; optional body and section title; optional actor/message; and creation timestamp. The relation to `Page` is restrictive. Indexes are `(pageId, createdAt)` for history and `(target, targetId, createdAt)` for target history.
+Each successful page or section mutation writes an edit snapshot in the same SQL transaction. Rows record a UUID, page and target IDs, target kind, operation, resulting target revision, parent page title/quadrant, optional page/section body and section title, description and provenance snapshots, actor/message, and creation time. Indexes support page history and target history. Deletes retain snapshots while setting `deletedAt`; they do not physically remove rows. The application edit log is not a tamper-proof security audit system.
 
-Page edits store the page body. Section edits store the section body/title plus the parent's page title/quadrant. Deletion entries snapshot the content before it becomes hidden. The database does not automatically write one Dolt commit per edit; see [history layers](../explanations/design-and-storage/why-two-history-layers.md).
+## Technology hints and migration bookkeeping
 
-## Migration bookkeeping
+`ProjectTechnology` stores one normalized name per row. `source-wiki init [technology ...]` replaces the complete list; no names clears it. Only `typescript` and `java` currently have specialized prime guidance.
 
-The Go helper owns `_WikiMigration`, a small table of applied migration directory names and timestamps; it is not a Prisma model. On a new database, setup applies migration SQL in lexicographic directory order. On the original pre-migration local database, setup checks all required columns in the legacy `Page`, `Section`, and `Edit` tables before baselining the initial migration instead of recreating them. See [Schema migrations](../how-tos/schema-migrations.md) for failure and recovery guidance.
+`_WikiMigration` stores applied migration directory names and timestamps. On a new database, the Rust server applies the embedded SQL scripts in order. For a pre-migration local database, startup checks required legacy columns before marking the initial migration as its baseline; it does not replay the initial table-creation statements. See [Schema migrations](../how-tos/schema-migrations.md).

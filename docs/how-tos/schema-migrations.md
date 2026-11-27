@@ -1,55 +1,33 @@
 ---
 
 id: "schema-migrations"
-title: "Change and apply database schema migrations"
-revision: 4
+title: "Add and apply SQL schema migrations"
+revision: 5
 trailingNewlines: 0
-description: "Create and apply embedded database schema migrations."
+description: "Change the Dolt schema safely with ordered SQL migrations embedded in the Rust binary."
 quadrant: how_to
 ---
 
-# Change and apply database schema migrations
+# Add and apply SQL schema migrations
 
-`prisma/schema.prisma` is the model source. Runtime schema updates are SQL migration files applied by the embedded helper; do not use `prisma db push` or `prisma migrate dev`, which expect Prisma's own database connection. The `prisma.config.ts` MySQL URL is only a placeholder for schema-only Prisma CLI operations.
+The Rust server applies checked-in SQL migrations from `migrations/` when it starts. Migration scripts are embedded with `include_str!` in `rust/src/server.rs`; there is no Prisma schema, generated ORM client, or network migration service.
 
-## Generate a migration
+## Add a migration
 
-1. Update `prisma/schema.prisma`.
-2. Validate it: `pnpm exec prisma validate`.
-3. Diff the previous committed model against the new model. For example, from a feature branch:
+1. Create a new timestamp-prefixed directory under `migrations/`, for example `migrations/20270101120000_add_feature/`.
+2. Add `migration.sql` with SQL supported by Dolt's MySQL-compatible server. Never edit a migration already applied to a data directory; add a new migration instead.
+3. Register the migration name and `include_str!` path in the ordered `MIGRATIONS` list in `rust/src/server.rs`.
+4. Add or update an isolated Dolt integration test for the changed schema/behavior. Run `cargo test --manifest-path rust/Cargo.toml`.
+5. Back up and test with a disposable data root before deploying the new binary against important data.
 
-```sh
-git show HEAD:prisma/schema.prisma > /tmp/schema-before.prisma
-migration="prisma/migrations/$(date +%Y%m%d%H%M%S)_describe_change"
-mkdir -p "$migration"
-pnpm exec prisma migrate diff \
-  --from-schema /tmp/schema-before.prisma \
-  --to-schema prisma/schema.prisma \
-  --script \
-  --output "$migration/migration.sql"
-```
+## Startup behavior
 
-Review the generated SQL and ensure its directory name sorts after previously applied migrations. Do not edit a migration that has already been applied in an environment; add a new directory. Then regenerate and rebuild:
+`DoltServer::start(data_root)` initializes the Dolt database directory if needed, launches `dolt sql-server` on `127.0.0.1` with an ephemeral port, authenticates the local SQL connection, and applies each unrecorded script in order. The `_WikiMigration` table records the migration directory name and apply time only after the script succeeds.
 
-```sh
-pnpm db:generate
-pnpm build
-pnpm db:migrate
-```
-
-The migration SQL must be compatible with Dolt's MySQL-compatible engine. Add or update integration tests for schema-sensitive behavior.
-
-## What setup does
-
-`source-wiki init`/`pnpm db:migrate` runs two native helper modes:
-
-1. `init` creates `.dolt/` and the `source_explainer` database if absent.
-2. `migrate` creates `_WikiMigration`, reads migration directories in lexicographic order, applies each unknown `migration.sql`, then records its directory name.
-
-On the original local database, which predates `_WikiMigration`, the helper recognizes `Page`, `Section`, and `Edit` and marks the initial migration as the baseline instead of replaying its CREATE statements. Before baselining, it verifies the required columns in all three tables. An incomplete legacy schema is not marked as migrated; the initial migration is attempted and setup fails rather than recording an unusable schema. Back up and inspect the data before repairing an incompatible legacy database.
+For an existing pre-migration database, startup recognizes the legacy `Page`, `Section`, and `Edit` tables and verifies required columns before marking the initial migration as a baseline. It avoids replaying the initial `CREATE TABLE` statements over existing data. An incomplete schema is not marked as migrated.
 
 ## Failure and recovery
 
-A migration is recorded only after the SQL script succeeds. Dolt/MySQL DDL may apply statement-by-statement; a failed multi-statement migration can therefore leave partial schema changes even though its name is not recorded. Do not blindly rerun it. Back up the data directory, inspect the current schema, repair or restore it, then retry. Migration scripts are local version history; they are not automatically translated into Dolt commits.
+Dolt/MySQL DDL may apply statement by statement. A failed multi-statement migration can therefore leave partial schema changes even though the migration name is not recorded. Do not blindly rerun it. Stop the application, back up the data directory, inspect the current schema, and repair or restore it before retrying. Migration bookkeeping is not a Dolt commit and does not replace a database backup.
 
-The integration test creates a fresh temporary data directory and runs all checked-in migrations twice to verify initial apply and idempotent bookkeeping. The helper's `_WikiMigration` table is not declared in Prisma's model and should not be manually edited during normal operation.
+The Rust integration suite creates temporary data directories, applies migrations, exercises migration re-entry and the CLI, and verifies persisted history after restart. See [Contribute and test](contribute-and-test.md) for the full checks.

@@ -1,37 +1,33 @@
 ---
 
 id: "embedded-runtime"
-title: "Embedded Dolt and Prisma runtime"
-revision: 4
+title: "Dolt SQL server lifecycle and security"
+revision: 6
 trailingNewlines: 0
-description: "Explain the embedded Dolt and Prisma runtime."
+description: "Explain how the Rust runtime manages a local Dolt SQL server and protects its data directory."
 quadrant: explanation
 ---
 
-# Embedded Dolt and Prisma runtime
+# Dolt SQL server lifecycle and security
 
-TypeScript is retained without running a Dolt SQL server. The bridge is a local Go child process because Dolt's embedded driver is a Go `database/sql` driver, while the project API and Prisma models remain TypeScript.
+## Overview
 
-## Connection flow
+The Rust library and CLI use a managed Dolt SQL server subprocess. The Rust crate does not link to Dolt's storage engine and does not use Go, Prisma, ICU, or a private stdin/stdout protocol. The external Dolt CLI is a runtime prerequisite on Windows, Linux, and macOS.
 
-1. `createPrismaClient()` builds a Prisma Client with the `EmbeddedAdapterFactory` in `src/embedded.ts`.
-2. On the first Prisma connection, the factory resolves the native helper under `vendor/embedded-dolt/<os>-<arch>/` and spawns it with `serve --data-dir <root> --database source_explainer`.
-3. Prisma sends SQL, argument values, and argument types to the adapter. The adapter writes one JSON request per line to helper stdin and awaits a matching response line on stdout.
-4. The Go process opens Dolt through `github.com/dolthub/driver/v2`, runs SQL via `database/sql`, and returns column names, type names, rows, affected-row counts, or an error.
-5. `$disconnect()` disposes the adapter, sends `close`, rolls back any remaining transactions, and exits the helper.
+## Startup and connection flow
 
-The pipe is private to the child process: the engine never binds a TCP socket. Dolt telemetry is disabled for both setup commands and runtime helpers.
+1. `DoltServer::start(data_root)` creates the data root if needed. If `<data_root>/source_explainer/.dolt` is absent, it runs `dolt init` in that directory.
+2. The Rust process binds a temporary TCP listener to `127.0.0.1:0` to choose a free port, then starts `dolt sql-server` bound to `127.0.0.1` on that port. `DOLT_METRICS_DISABLED=1` is set for Dolt commands.
+3. The first connection creates a random 32-character hexadecimal password and stores it in `<data_root>/.source-wiki-root-password`; on Unix the file is created with mode `0600`. The runtime authenticates as Dolt's local root user and revokes its SQL FILE privilege.
+4. The server applies embedded SQL migrations, then creates a pooled Rust MySQL connection. `DoltServer::wiki()` returns a `Wiki` using that pool.
+5. Dropping `DoltServer` kills and waits for its child process. Keep the server alive until all `Wiki` calls finish. The CLI owns the server for one command and shuts it down at command exit.
 
-## Protocol and conversions
+The server listens only on IPv4 loopback; it is not a remote database service. The secret file and database are local state and should be protected together. Dolt itself may log a `secure_file_priv` warning on startup; the runtime separately revokes FILE privilege from the SQL root account.
 
-The adapter supports `ping`, `query`, `execute`, `script`, `begin`, `commit`, `rollback`, and `close`. Requests carry unique IDs and optional transaction IDs. Values needing type-preserving JSON encoding use tagged payloads for dates, bytes, big integers, and decimals. Go decodes them into `database/sql` values and maps result metadata back to Prisma's MySQL `ColumnTypeEnum` values. The helper's line scanner accepts request lines up to 16 MiB; the application body limit is 1,000,000 characters.
+## Configuration and existing databases
 
-Transactions use Dolt's embedded driver's `sql.Tx`; operations carrying the transaction ID execute against that transaction. The adapter advertises the `source_explainer` schema, 65,535 bind values, and no relation-join support. Dolt's driver supports default/serializable transaction isolation; other explicit isolation levels are rejected. The wiki uses Prisma interactive transactions for content plus edit-history atomicity.
+The default data root is `.dolt/`; `DOLT_DATA_DIR` can select an absolute or project-relative directory. Executable discovery checks `SOURCE_WIKI_DOLT_BIN`, then `DOLT_BIN`, then `PATH` (using `dolt.exe` on Windows). Existing data directories are preserved. On a pre-migration database, startup checks legacy table columns before recording the initial migration as a baseline instead of replaying table creation.
 
-## Process, data, and packaging boundaries
+Migrations are ordered in `rust/src/server.rs` and embedded from `migrations/`. `_WikiMigration` records applied migration names. Keep applied SQL immutable and back up important data before schema upgrades; DDL may leave partial changes if a multi-statement migration fails.
 
-One Prisma client owns one helper process. Do not concurrently open a data directory from multiple clients/processes; the embedded driver and Dolt data files are not a server-style shared connection pool. A helper failure rejects outstanding adapter requests; callers should disconnect clients when finished. This is not a remote database adapter and does not accept a MySQL URL.
-
-The helper is built from `embedded/` by `scripts/build-embedded-dolt.sh`. Builds require Go 1.26.5+, `pkg-config`, and ICU development headers/libraries; cgo links ICU shared libraries that must be compatible at runtime. Build on the target Linux/macOS amd64/arm64 host. The generated binary is ignored in `vendor/embedded-dolt/` but included in a package build.
-
-`source-wiki init` runs the helper's `init` and `migrate` modes; normal queries run `serve`. Migration bookkeeping is described in [Schema migrations](../how-tos/schema-migrations.md). For the TypeScript API, see [API reference](../reference/api-reference.md).
+Do not start independent processes against the same data root concurrently. See the [schema migration guide](../how-tos/schema-migrations.md), [Dolt schema reference](../reference/data-model.md), and [Rust API reference](../reference/api-reference.md).

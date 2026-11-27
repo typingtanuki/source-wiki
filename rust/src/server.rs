@@ -18,28 +18,28 @@ const MIGRATIONS: &[(&str, &str)] = &[
         "20261027120000_init",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../prisma/migrations/20261027120000_init/migration.sql"
+            "/../migrations/20261027120000_init/migration.sql"
         )),
     ),
     (
         "20261030150000_project_technologies",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../prisma/migrations/20261030150000_project_technologies/migration.sql"
+            "/../migrations/20261030150000_project_technologies/migration.sql"
         )),
     ),
     (
         "20261030170000_page_descriptions",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../prisma/migrations/20261030170000_page_descriptions/migration.sql"
+            "/../migrations/20261030170000_page_descriptions/migration.sql"
         )),
     ),
     (
         "20261116120000_page_provenance",
         include_str!(concat!(
             env!("CARGO_MANIFEST_DIR"),
-            "/../prisma/migrations/20261116120000_page_provenance/migration.sql"
+            "/../migrations/20261116120000_page_provenance/migration.sql"
         )),
     ),
 ];

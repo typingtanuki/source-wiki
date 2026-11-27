@@ -2,10 +2,10 @@
 
 id: "quadrant-and-ids"
 title: "Quadrants and identifiers"
-revision: 1
+revision: 2
 trailingNewlines: 0
 ---
 
 # Quadrants and identifiers
 
-The four supported Diataxis categories are `tutorial`, `how_to`, `reference`, and `explanation`. IDs use only alphanumerics, periods, underscores, and hyphens; they are also used as filesystem names by sync.
+The supported categories are `tutorial`, `how_to`, `reference`, and `explanation`. Page and section IDs contain 1–191 ASCII characters: the first is alphanumeric and the rest are alphanumeric, periods, underscores, or hyphens. IDs are stable filesystem names in Markdown exports; path separators and traversal components are rejected.
