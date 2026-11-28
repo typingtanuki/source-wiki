@@ -2,7 +2,7 @@
 
 id: "adr"
 title: "Architecture decision record"
-revision: 1
+revision: 2
 trailingNewlines: 0
 description: "Record the accepted local Dolt server architecture and its trade-offs."
 quadrant: reference
@@ -16,7 +16,7 @@ quadrant: reference
 
 ### Context
 
-The Rust rewrite must preserve existing `.dolt/source_explainer` data and the wiki's relational schema while providing one implementation for the CLI and library across Windows, Linux, and macOS. The Markdown tree is version controlled, but its revisions/history and import concurrency rules require a durable database.
+The storage rename changes the default layout to `.source-wiki/source_wiki` while preserving existing `.dolt/source_explainer` data through a one-time move and directory rename when the destination is absent. The migration must refuse to merge conflicting roots. The wiki's relational schema still needs one implementation for the CLI and library across Windows, Linux, and macOS. The Markdown tree is version controlled, but its revisions/history and import concurrency rules require a durable database.
 
 ### Decision
 

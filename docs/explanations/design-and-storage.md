@@ -2,7 +2,7 @@
 
 id: "design-and-storage"
 title: "Rust and Dolt storage design"
-revision: 15
+revision: 16
 trailingNewlines: 0
 description: "Explain the Rust runtime, Dolt server boundary, revisions, history, and Markdown projection."
 quadrant: explanation
@@ -31,7 +31,7 @@ Deletes set `deletedAt` and retain rows/history. Reads omit soft-deleted items; 
 
 ## Runtime, data, and security boundaries
 
-The data root defaults to `.dolt/`; `DOLT_DATA_DIR` selects another root. The Dolt database name is `source_explainer`. `SOURCE_WIKI_DOLT_BIN` and `DOLT_BIN` override executable discovery. The server disables Dolt telemetry, creates a random root password persisted under the data root, revokes SQL FILE privilege, and accepts connections only on IPv4 loopback. Protect the data directory as local application state; do not concurrently start independent server processes against the same root. Keep the `DoltServer` owner alive while its `Wiki` pool is in use; dropping it stops the server process.
+The data root defaults to `.source-wiki/`; `DOLT_DATA_DIR` selects another root. The Dolt database name is `source_wiki`. On first startup, an existing `.dolt/` root is moved to `.source-wiki/` and its `source_explainer` database directory is renamed to `source_wiki` when the destination is absent; existing and new roots are never merged. `SOURCE_WIKI_DOLT_BIN` and `DOLT_BIN` override executable discovery. The server disables Dolt telemetry, creates a random root password persisted under the data root, revokes SQL FILE privilege, and accepts connections only on IPv4 loopback. Protect the data directory as local application state; do not concurrently start independent server processes against the same root. Keep the `DoltServer` owner alive while its `Wiki` pool is in use; dropping it stops the server process.
 
 ## Markdown projection and failure boundary
 

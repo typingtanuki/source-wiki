@@ -1,6 +1,8 @@
 
 # Beads / Dolt files (added by bd init)
 .dolt/
+# Source Wiki local database and credentials
+.source-wiki/
 rust/target/
 !rust/Cargo.lock
 .env

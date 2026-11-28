@@ -2,7 +2,7 @@
 
 id: "project-overview"
 title: "Source Wiki project overview"
-revision: 11
+revision: 12
 trailingNewlines: 0
 description: "Introduce the Rust CLI/library, Dolt runtime, data flow, and supported platform checks."
 quadrant: explanation
@@ -26,7 +26,7 @@ flowchart TB
         wiki["Wiki operations, validation, and Markdown sync<br/>Rust component"]
         mysql["MySQL protocol client<br/>Rust component"]
         server["Dolt SQL server subprocess<br/>External executable"]
-        database[("source_explainer<br/>Dolt database")]
+        database[("source_wiki<br/>Dolt database")]
         cli --> wiki
         api --> wiki
         wiki --> mysql
@@ -58,7 +58,7 @@ flowchart TB
 
 Quadrants are `tutorial`, `how_to`, `reference`, and `explanation`. Pages have stable path-safe IDs, titles, Markdown bodies, and revisions; sections use IDs scoped to a page. Mutations require expected revisions and append edit-history snapshots in the same SQL transaction. Deletes are soft deletes.
 
-The default ignored data root is `.dolt/`; `DOLT_DATA_DIR` selects another root. The database name is `source_explainer`. Source Wiki documentation in `docs/` is derived from the database; missing Markdown files never delete database content.
+The default ignored data root is `.source-wiki/`; `DOLT_DATA_DIR` selects another root. The database name is `source_wiki`. An existing `.dolt/` root and `source_explainer` database directory are moved/renamed on first startup when the destination is absent; conflicting roots are not merged. Source Wiki documentation in `docs/` is derived from the database; missing Markdown files never delete database content.
 
 ## Boundaries
 

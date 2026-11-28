@@ -2,7 +2,7 @@
 
 id: "configuration"
 title: "Configuration and local runtime"
-revision: 1
+revision: 5
 trailingNewlines: 0
 description: "Reference global CLI installation, Dolt discovery, data-root settings, and local server behavior."
 quadrant: reference
@@ -34,7 +34,7 @@ Cargo places the executable in `$CARGO_HOME/bin` (default `~/.cargo/bin` on Linu
 
 | Variable | Default | Behavior |
 | --- | --- | --- |
-| `DOLT_DATA_DIR` | `.dolt/` under the current working directory | CLI data root. Relative values resolve from the current working directory; absolute paths are used as given. |
+| `DOLT_DATA_DIR` | `.source-wiki/` under the current working directory | CLI data root. Relative values resolve from the current working directory; absolute paths are used as given. |
 | `SOURCE_WIKI_DOLT_BIN` | unset | First-choice path to the Dolt executable. |
 | `DOLT_BIN` | unset | Second-choice path to the Dolt executable. If neither override is set, the runtime searches `PATH` for `dolt` (or `dolt.exe` on Windows). |
 
@@ -42,6 +42,6 @@ An executable override is used as given; an invalid configured path fails startu
 
 ## Data and process lifecycle
 
-The CLI's data root contains `source_explainer/.dolt/` (the database) and `.source-wiki-root-password` (generated local SQL credentials). Keep both when moving or backing up the wiki; do not delete the data root to upgrade the CLI. On Unix, the password file is created with mode `0600`; on Windows it inherits the containing directory's access controls.
+The CLI's data root contains `source_wiki/.dolt/` (the database) and `.source-wiki-root-password` (generated local SQL credentials). Keep both when moving or backing up the wiki; do not delete the data root to upgrade the CLI. On Unix, the password file is created with mode `0600`; on Windows it inherits the containing directory's access controls. First startup moves the legacy `.dolt/` root and renames `source_explainer` to `source_wiki` when the new destination is absent; it refuses to merge or overwrite conflicting roots.
 
 The server binds only to `127.0.0.1` on an ephemeral port and shuts down when the CLI command exits. No port or remote database URL is configurable. Avoid running independent processes against the same data root concurrently. The runtime disables Dolt metrics for its spawned commands. See [Dolt server lifecycle](../explanations/embedded-runtime.md) and [schema migrations](../how-tos/schema-migrations.md).

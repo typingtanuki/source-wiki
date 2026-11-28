@@ -25,7 +25,7 @@ fn dolt_server_runs_migrations_and_preserves_wiki_history() {
 
     let data_root = tempfile::tempdir().expect("create isolated Dolt data root");
     let server = DoltServer::start(data_root.path()).expect("start local Dolt SQL server");
-    let unauthenticated_url = format!("mysql://root@127.0.0.1:{}/source_explainer", server.port());
+    let unauthenticated_url = format!("mysql://root@127.0.0.1:{}/source_wiki", server.port());
     let unauthenticated_opts =
         mysql::Opts::from_url(&unauthenticated_url).expect("parse unauthenticated MySQL URL");
     assert!(mysql::Conn::new(unauthenticated_opts).is_err());

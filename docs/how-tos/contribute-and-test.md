@@ -2,7 +2,7 @@
 
 id: "contribute-and-test"
 title: "Develop, test, and build the project"
-revision: 7
+revision: 8
 trailingNewlines: 0
 description: "Build and verify the Rust CLI and library on supported host platforms."
 quadrant: how_to
@@ -40,4 +40,4 @@ Install the CLI from a checkout with cargo install --path rust. The executable i
 
 ## Local data and runtime
 
-The default data root is .dolt/; set DOLT_DATA_DIR to use another location. The database is named source_explainer. The CLI starts a loopback-only Dolt SQL server on an ephemeral port for each command. Do not delete the data root during ordinary builds/tests or run independent processes against the same data directory concurrently.
+The default data root is .source-wiki/; set DOLT_DATA_DIR to use another location. The database is named source_wiki. First startup migrates the old `.dolt/` root and `source_explainer` database directory when the new destination is absent. The CLI starts a loopback-only Dolt SQL server on an ephemeral port for each command. Do not delete the data root during ordinary builds/tests or run independent processes against the same data directory concurrently.

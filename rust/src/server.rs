@@ -11,7 +11,8 @@ use std::{
 };
 use thiserror::Error;
 use uuid::Uuid;
-const DATABASE: &str = "source_explainer";
+pub(crate) const DATABASE: &str = "source_wiki";
+pub(crate) const LEGACY_DATABASE: &str = "source_explainer";
 
 const MIGRATIONS: &[(&str, &str)] = &[
     (
@@ -55,6 +56,11 @@ pub enum ServerError {
         path: PathBuf,
         source: std::io::Error,
     },
+
+    #[error(
+        "both legacy data at {legacy} and destination {destination} exist; refusing to overwrite or merge"
+    )]
+    DataMigrationConflict { legacy: PathBuf, destination: PathBuf },
     #[error("failed to run Dolt command: {0}")]
     Process(#[from] std::io::Error),
     #[error("Dolt initialization failed: {0}")]
@@ -111,6 +117,7 @@ impl Drop for ChildGuard {
 impl DoltServer {
     pub fn start(data_root: impl AsRef<Path>) -> Result<Self, ServerError> {
         let data_root = data_root.as_ref();
+        migrate_legacy_storage(data_root)?;
         create_private_dir(data_root)?;
         let db_dir = data_root.join(DATABASE);
         if !db_dir.join(".dolt").is_dir() {
@@ -204,6 +211,53 @@ impl Drop for DoltServer {
         let _ = self.child.kill();
         let _ = self.child.wait();
     }
+}
+
+fn migrate_legacy_storage(data_root: &Path) -> Result<(), ServerError> {
+    migrate_legacy_default_root(data_root)?;
+    let legacy_database = data_root.join(LEGACY_DATABASE);
+    if !legacy_database.join(".dolt").is_dir() {
+        return Ok(());
+    }
+    let database = data_root.join(DATABASE);
+    if database.exists() {
+        return Err(ServerError::DataMigrationConflict {
+            legacy: legacy_database,
+            destination: database,
+        });
+    }
+    fs::rename(&legacy_database, &database).map_err(|source| ServerError::DataDirectory {
+        path: database,
+        source,
+    })
+}
+
+fn migrate_legacy_default_root(data_root: &Path) -> Result<(), ServerError> {
+    if data_root.file_name().and_then(|name| name.to_str()) != Some(".source-wiki") {
+        return Ok(());
+    }
+    let Some(parent) = data_root.parent() else {
+        return Ok(());
+    };
+    let legacy_root = parent.join(".dolt");
+    if !legacy_root.is_dir() {
+        return Ok(());
+    }
+    if data_root.exists() {
+        let legacy_database = legacy_root.join(LEGACY_DATABASE).join(".dolt");
+        let database = data_root.join(DATABASE).join(".dolt");
+        if legacy_database.is_dir() && !database.is_dir() {
+            return Err(ServerError::DataMigrationConflict {
+                legacy: legacy_root,
+                destination: data_root.to_path_buf(),
+            });
+        }
+        return Ok(());
+    }
+    fs::rename(&legacy_root, data_root).map_err(|source| ServerError::DataDirectory {
+        path: data_root.to_path_buf(),
+        source,
+    })
 }
 
 fn connection_options(port: u16, password: Option<&str>) -> Result<mysql::Opts, ServerError> {
@@ -472,5 +526,50 @@ mod tests {
             .expect("read ephemeral loopback port")
             .port();
         assert_ne!(port, 0);
+    }
+
+    #[test]
+    fn migrates_legacy_default_root_and_database_without_losing_files() {
+        let temporary = tempfile::tempdir().expect("create temporary root");
+        let legacy_root = temporary.path().join(".dolt");
+        let legacy_database = legacy_root.join(LEGACY_DATABASE);
+        let marker = legacy_database.join(".dolt").join("marker");
+        fs::create_dir_all(marker.parent().unwrap()).unwrap();
+        fs::write(&marker, b"wiki data").unwrap();
+        fs::write(
+            legacy_root.join(".source-wiki-root-password"),
+            b"credential",
+        )
+        .unwrap();
+        let data_root = temporary.path().join(".source-wiki");
+
+        migrate_legacy_storage(&data_root).expect("migrate legacy data");
+
+        assert!(!legacy_root.exists());
+        assert_eq!(
+            fs::read(data_root.join(DATABASE).join(".dolt").join("marker")).unwrap(),
+            b"wiki data"
+        );
+        assert_eq!(
+            fs::read(data_root.join(".source-wiki-root-password")).unwrap(),
+            b"credential"
+        );
+    }
+
+    #[test]
+    fn refuses_to_merge_legacy_data_when_new_root_already_exists() {
+        let temporary = tempfile::tempdir().expect("create temporary root");
+        let legacy_database = temporary.path().join(".dolt").join(LEGACY_DATABASE);
+        fs::create_dir_all(legacy_database.join(".dolt")).unwrap();
+        let data_root = temporary.path().join(".source-wiki");
+        fs::create_dir_all(&data_root).unwrap();
+
+        let result = migrate_legacy_storage(&data_root);
+
+        assert!(matches!(
+            result,
+            Err(ServerError::DataMigrationConflict { .. })
+        ));
+        assert!(legacy_database.join(".dolt").is_dir());
     }
 }

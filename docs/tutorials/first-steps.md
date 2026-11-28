@@ -2,7 +2,7 @@
 
 id: "first-steps"
 title: "Build and use the project wiki"
-revision: 17
+revision: 18
 trailingNewlines: 0
 description: "Install, initialize, and use a project wiki with Rust and Dolt."
 quadrant: tutorial
@@ -18,7 +18,7 @@ This guide takes a clean checkout from installation through a first local wiki q
 - The Dolt CLI installed and available on PATH. Follow the official [Linux](https://docs.dolthub.com/introduction/installation/linux), [Windows](https://docs.dolthub.com/introduction/installation/windows), or [macOS](https://docs.dolthub.com/introduction/installation/mac) instructions.
 - Git is required only for the source-wiki review command.
 
-Set SOURCE_WIKI_DOLT_BIN or DOLT_BIN if Dolt is not discoverable on PATH. DOLT_DATA_DIR selects the database data root; it defaults to .dolt/ in the project directory. Keep this directory: it contains the database and generated connection credentials.
+Set SOURCE_WIKI_DOLT_BIN or DOLT_BIN if Dolt is not discoverable on PATH. DOLT_DATA_DIR selects the database data root; it defaults to .source-wiki/ in the project directory. Keep this directory: it contains the database and generated connection credentials. On first startup, an existing `.dolt/` root and `source_explainer` database directory are moved/renamed if the new destination is absent; conflicting roots are not merged.
 
 ## Install, initialize, and upgrade
 
@@ -37,7 +37,7 @@ source-wiki init
 source-wiki prime
 ```
 
-Initialization creates the source_explainer Dolt database, applies the embedded SQL migrations, stores the complete technology-hint list, and updates managed agent instructions. With no technology names the list is cleared. The CLI starts a Dolt SQL server bound to loopback on an ephemeral port and stops it when the command exits; do not run separate processes against the same data root concurrently.
+Initialization creates the source_wiki Dolt database, applies the embedded SQL migrations, stores the complete technology-hint list, and updates managed agent instructions. With no technology names the list is cleared. The CLI starts a Dolt SQL server bound to loopback on an ephemeral port and stops it when the command exits; do not run separate processes against the same data root concurrently.
 
 The database remains canonical. Page and section mutations append edit history in the same SQL transaction. Use the returned revision for later updates and deletions.
 

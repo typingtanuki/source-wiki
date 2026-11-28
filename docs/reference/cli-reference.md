@@ -2,7 +2,7 @@
 
 id: "cli-reference"
 title: "Rust CLI and input reference"
-revision: 26
+revision: 27
 trailingNewlines: 0
 description: "Document the source-wiki CLI, its inputs, and revision-safe behavior."
 quadrant: reference
@@ -10,7 +10,7 @@ quadrant: reference
 
 # Rust CLI and input reference
 
-Install globally from a checkout with `cargo install --path rust --locked`; add `--force` to upgrade an existing install. Ensure Cargo's bin directory (default `~/.cargo/bin` on Unix) is on `PATH`. For development, run `cargo run --manifest-path rust/Cargo.toml -- <command>`. The executable is named `source-wiki`. Dolt must be installed separately and available on `PATH`; set `SOURCE_WIKI_DOLT_BIN` or `DOLT_BIN` to select another executable. `DOLT_DATA_DIR` chooses the local data root and defaults to `.dolt/`. See [Configuration and local runtime](configuration.md) for path resolution and environment details. For the common user workflow, see the [CLI quick reference](cli.md).
+Install globally from a checkout with `cargo install --path rust --locked`; add `--force` to upgrade an existing install. Ensure Cargo's bin directory (default `~/.cargo/bin` on Unix) is on `PATH`. For development, run `cargo run --manifest-path rust/Cargo.toml -- <command>`. The executable is named `source-wiki`. Dolt must be installed separately and available on `PATH`; set `SOURCE_WIKI_DOLT_BIN` or `DOLT_BIN` to select another executable. `DOLT_DATA_DIR` chooses the local data root and defaults to `.source-wiki/`. See [Configuration and local runtime](configuration.md) for path resolution and environment details. For the common user workflow, see the [CLI quick reference](cli.md).
 
 `source-wiki init [technology ...]` initializes the local database, applies embedded SQL migrations, replaces the full technology-hint list, and updates the managed Source Wiki block in `AGENTS.md`. No technology names clears the list. Only `typescript` and `java` currently add specialized prime guidance; other names are stored without a hint section. The Dolt SQL server binds to loopback on an ephemeral port and is stopped when the command exits.
 

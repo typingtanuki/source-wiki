@@ -2,7 +2,7 @@
 
 id: "repository-map"
 title: "Rust repository and module map"
-revision: 7
+revision: 8
 trailingNewlines: 0
 description: "Explain Rust modules, migration ownership, CI, and generated documentation."
 quadrant: reference
@@ -33,4 +33,4 @@ The Dolt database is the source of truth for Source Wiki pages; `docs/` is the g
 
 Rust modules and functions use `snake_case`; types and traits use `PascalCase`; constants use `SCREAMING_SNAKE_CASE`. `Cargo.toml` and the tracked `Cargo.lock` define the crate and reproducible dependency resolution. CI uses stable Rust with formatting and Clippy components.
 
-The ignored `rust/target/` contains build products. The ignored `.dolt/` is local database state; `DOLT_DATA_DIR` selects another data root and the database name is fixed to `source_explainer`. Dolt is an external CLI prerequisite. The runtime does not use TypeScript, Prisma, Go, ICU, or `DATABASE_URL`.
+The ignored `rust/target/` contains build products. The ignored `.source-wiki/` is local database state; `DOLT_DATA_DIR` selects another data root and the database name is fixed to `source_wiki`. Dolt is an external CLI prerequisite. The runtime does not use TypeScript, Prisma, Go, ICU, or `DATABASE_URL`.

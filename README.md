@@ -7,7 +7,7 @@ Source Wiki is a Rust library and `source-wiki` CLI for maintaining a revision-a
 - Rust 1.85 or newer. Install with [rustup](https://rustup.rs/).
 - The Dolt command-line executable on `PATH`. Install for [Linux](https://docs.dolthub.com/introduction/installation/linux), [Windows](https://docs.dolthub.com/introduction/installation/windows), or [macOS](https://docs.dolthub.com/introduction/installation/mac).
 
-Dolt is a separate runtime prerequisite. Source Wiki starts a local SQL server bound to loopback, uses a randomly selected port, applies embedded SQL migrations, authenticates with a generated root password stored under the data directory, and stops the server when the command or `DoltServer` owner exits. The `DOLT_DATA_DIR` environment variable selects the data root; it defaults to `.dolt/`. The Dolt database identifier remains `source_explainer` to preserve existing wiki data. Keep this directory: it contains the wiki and credentials.
+Dolt is a separate runtime prerequisite. Source Wiki starts a local SQL server bound to loopback, uses a randomly selected port, applies embedded SQL migrations, authenticates with a generated root password stored under the data directory, and stops the server when the command or `DoltServer` owner exits. The `DOLT_DATA_DIR` environment variable selects the data root; it defaults to `.source-wiki/`. The Dolt database identifier is `source_wiki`. On first startup, the legacy `.dolt/source_explainer` data is moved and renamed when the new destination is absent; conflicting roots are not merged or overwritten. Keep this directory: it contains the wiki and credentials.
 
 Set `SOURCE_WIKI_DOLT_BIN` or `DOLT_BIN` to the Dolt executable path when it is not discoverable on `PATH`.
 

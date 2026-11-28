@@ -2,7 +2,7 @@
 
 id: "api-reference"
 title: "Rust library API reference"
-revision: 16
+revision: 18
 trailingNewlines: 0
 description: "Document the public Rust crate, server lifecycle, wiki operations, and synchronization contracts."
 quadrant: reference
@@ -19,7 +19,7 @@ Dolt must be installed and discoverable as `dolt` (or configured with `SOURCE_WI
 ```rust
 use source_wiki::DoltServer;
 
-let server = DoltServer::start(".dolt")?;
+let server = DoltServer::start(".source-wiki")?;
 let wiki = server.wiki();
 let page = wiki.query_page("first-steps")?;
 println!("{page:?}");

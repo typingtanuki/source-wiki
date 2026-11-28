@@ -3,7 +3,7 @@ use crate::{
     audit::audit_documentation,
     prime::{build_prime_report, render_prime_json, render_prime_markdown},
     review::build_review_queue,
-    server::DoltServer,
+    server::{DoltServer, DATABASE, LEGACY_DATABASE},
     sync::WikiMarkdownSync,
     wiki::{
         CreatePage, CreateSection, DeleteItem, DeleteSection, Quadrant, UpdatePage, UpdateSection,
@@ -272,7 +272,7 @@ fn parse_json(argument: Option<&String>) -> Result<Value, Box<dyn Error>> {
 }
 
 fn local_data_directory(project_root: &Path) -> PathBuf {
-    let configured = std::env::var_os("DOLT_DATA_DIR").unwrap_or_else(|| ".dolt".into());
+    let configured = std::env::var_os("DOLT_DATA_DIR").unwrap_or_else(|| ".source-wiki".into());
     let configured = PathBuf::from(configured);
     if configured.is_absolute() {
         configured
@@ -282,7 +282,18 @@ fn local_data_directory(project_root: &Path) -> PathBuf {
 }
 
 fn require_initialized_database(data_root: &Path) -> Result<(), Box<dyn Error>> {
-    if !data_root.join("source_explainer").join(".dolt").is_dir() {
+    let current_database = data_root.join(DATABASE).join(".dolt").is_dir();
+    let legacy_database = data_root.join(LEGACY_DATABASE).join(".dolt").is_dir();
+    let legacy_root_database = data_root
+        .file_name()
+        .and_then(|name| name.to_str())
+        == Some(".source-wiki")
+        && data_root
+            .with_file_name(".dolt")
+            .join(LEGACY_DATABASE)
+            .join(".dolt")
+            .is_dir();
+    if !current_database && !legacy_database && !legacy_root_database {
         return Err(invalid(
             "Local wiki database not found; run `source-wiki init` first",
         ));
