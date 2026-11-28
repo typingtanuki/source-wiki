@@ -2,7 +2,7 @@
 
 id: "project-overview"
 title: "Source Explainer project overview"
-revision: 8
+revision: 9
 trailingNewlines: 0
 description: "Introduce the Rust CLI/library, Dolt runtime, data flow, and supported platform checks."
 quadrant: explanation
@@ -48,6 +48,7 @@ flowchart TB
 - [Contribute and test](../how-tos/contribute-and-test.md): Rust commands, integration tests, and native CI matrix.
 - [Schema migrations](../how-tos/schema-migrations.md): add ordered SQL migrations.
 - [CLI reference](../reference/cli-reference.md) and [API reference](../reference/api-reference.md): command and Rust library contracts.
+- [Configuration and local runtime](../reference/configuration.md): install/upgrade commands, environment variables, and local data/security boundaries.
 - [Repository map](../reference/repository-map.md): Rust modules, migrations, and CI.
 - [Storage design](design-and-storage.md), [Dolt runtime](embedded-runtime.md), and [Markdown sync](markdown-sync.md): architecture and failure boundaries.
 

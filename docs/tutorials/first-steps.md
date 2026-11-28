@@ -2,7 +2,7 @@
 
 id: "first-steps"
 title: "Build and use the project wiki"
-revision: 15
+revision: 17
 trailingNewlines: 0
 description: "Install, initialize, and use a project wiki with Rust and Dolt."
 quadrant: tutorial
@@ -20,12 +20,19 @@ This guide takes a clean checkout from installation through a first local wiki q
 
 Set SOURCE_WIKI_DOLT_BIN or DOLT_BIN if Dolt is not discoverable on PATH. DOLT_DATA_DIR selects the database data root; it defaults to .dolt/ in the project directory. Keep this directory: it contains the database and generated connection credentials.
 
-## Install and initialize
+## Install, initialize, and upgrade
 
-From the project root:
+From the repository root, install the CLI globally using the versions in `Cargo.lock`:
 
 ```sh
-cargo install --path rust
+cargo install --path rust --locked
+```
+
+Ensure `$CARGO_HOME/bin` (by default `~/.cargo/bin` on Linux/macOS or `%USERPROFILE%\.cargo\bin` on Windows) is on `PATH`. To upgrade an existing install from a checkout, use `cargo install --path rust --locked --force`.
+
+Initialize the current project's local wiki and load its guidance:
+
+```sh
 source-wiki init
 source-wiki prime
 ```
@@ -58,4 +65,4 @@ source-wiki audit .
 cargo test --manifest-path rust/Cargo.toml
 ```
 
-See [Markdown synchronization](../explanations/markdown-sync.md) for import, conflict, and recovery behavior and the [project overview](../explanations/project-overview.md) for the runtime architecture.
+See [Configuration and local runtime](../reference/configuration.md) for global installation and settings, [Markdown synchronization](../explanations/markdown-sync.md) for import/conflict recovery, and the [project overview](../explanations/project-overview.md) for runtime architecture.

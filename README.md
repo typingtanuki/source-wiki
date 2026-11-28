@@ -13,10 +13,15 @@ Set `SOURCE_WIKI_DOLT_BIN` or `DOLT_BIN` to the Dolt executable path when it is 
 
 ## Install and use
 
-Install the CLI from a checkout:
+Install the `source-wiki` executable globally from the repository root:
 
 ```sh
-cargo install --path rust
+cargo install --path rust --locked
+```
+
+Ensure `$CARGO_HOME/bin` (by default `~/.cargo/bin`) is on `PATH`. To upgrade an existing install from a checkout, use `cargo install --path rust --locked --force`.
+
+```sh
 source-wiki init
 source-wiki prime
 ```
@@ -39,7 +44,7 @@ cargo test --locked --manifest-path rust/Cargo.toml
 cargo build --locked --release --manifest-path rust/Cargo.toml
 ```
 
-The quality workflow is configured to build, test, and run Clippy on native Windows, Linux, and macOS runners. Migration SQL lives under `migrations/` and is embedded in the Rust binary; see [schema migration guidance](docs/how-tos/schema-migrations.md), the [CLI reference](docs/reference/cli-reference.md), and the [project overview](docs/explanations/project-overview.md).
+The quality workflow is configured to build, test, and run Clippy on native Windows, Linux, and macOS runners. Migration SQL lives under `migrations/` and is embedded in the Rust binary; see [configuration](docs/reference/configuration.md), [schema migration guidance](docs/how-tos/schema-migrations.md), the [CLI reference](docs/reference/cli-reference.md), and the [project overview](docs/explanations/project-overview.md).
 
 ## Documentation
 
