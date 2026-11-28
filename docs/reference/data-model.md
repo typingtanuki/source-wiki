@@ -2,7 +2,7 @@
 
 id: "data-model"
 title: "Dolt schema reference"
-revision: 11
+revision: 12
 trailingNewlines: 0
 description: "Describe the Dolt tables, revisions, history, provenance, and SQL migrations."
 quadrant: reference
@@ -10,7 +10,7 @@ quadrant: reference
 
 # Dolt schema reference
 
-The Rust runtime applies checked-in SQL migrations from `migrations/` to the Dolt database using the MySQL protocol. There is no Prisma schema or generated ORM client. `rust/src/wiki.rs` owns row mapping, validation, and the data operations; `rust/src/server.rs` embeds and applies the migrations.
+The Rust runtime applies checked-in SQL migrations from `migrations/` to the Dolt database using the MySQL protocol. There is no Prisma schema or generated ORM client. `rust/src/wiki.rs` owns row mapping, validation, and the data operations; `rust/src/server.rs` embeds and applies the migrations. For entity relationships and lifecycle, see [Data model concepts](data-models.md).
 
 ## Enumerations
 

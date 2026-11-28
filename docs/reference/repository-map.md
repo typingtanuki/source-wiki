@@ -2,7 +2,7 @@
 
 id: "repository-map"
 title: "Rust repository and module map"
-revision: 6
+revision: 7
 trailingNewlines: 0
 description: "Explain Rust modules, migration ownership, CI, and generated documentation."
 quadrant: reference
@@ -27,7 +27,7 @@ The Dolt database is the source of truth for Source Wiki pages; `docs/` is the g
 - `migrations/`: ordered SQL migrations embedded in the Rust binary.
 - `rust/tests/dolt_integration.rs`: tests using isolated temporary Dolt data directories, including CLI and rollback scenarios.
 - `.github/workflows/quality.yml`: native Windows/Linux/macOS build and test matrix.
-- `docs/`: generated Source Wiki pages; `README.md` and `ROADMAP.md` are repository-maintained Markdown.
+- `docs/`: generated Source Wiki pages under the Diátaxis folders, plus repository-maintained `docs/ROADMAP.md`, `docs/RELEASE_NOTES.md`, and `docs/investigations/`; root `README.md` is repository-maintained.
 
 ## Rust conventions and local state
 

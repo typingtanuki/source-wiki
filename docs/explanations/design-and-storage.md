@@ -2,7 +2,7 @@
 
 id: "design-and-storage"
 title: "Rust and Dolt storage design"
-revision: 13
+revision: 14
 trailingNewlines: 0
 description: "Explain the Rust runtime, Dolt server boundary, revisions, history, and Markdown projection."
 quadrant: explanation
@@ -12,7 +12,7 @@ quadrant: explanation
 
 ## Overview
 
-Source Explainer is a local Rust library and CLI for a revision-aware project wiki. Dolt is the durable relational store; tracked Markdown under `docs/` is a generated projection. The Rust program does not embed Dolt's storage engine: it owns a Dolt SQL server subprocess and connects through the MySQL protocol on loopback.
+Source Explainer is a local Rust library and CLI for a revision-aware project wiki. Dolt is the durable relational store; tracked Markdown under `docs/` is a generated projection. The Rust program does not embed Dolt's storage engine: it owns a Dolt SQL server subprocess and connects through the MySQL protocol on loopback. The accepted architecture and trade-offs are recorded in the [architecture decision record](../reference/adr.md).
 
 ## Why these layers
 

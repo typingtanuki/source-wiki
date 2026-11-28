@@ -48,5 +48,8 @@ The quality workflow is configured to build, test, and run Clippy on native Wind
 
 ## Documentation
 
-- [Tutorials](docs/tutorials/), [how-to guides](docs/how-tos/), [references](docs/reference/), and [explanations](docs/explanations/).
-- [Project roadmap](ROADMAP.md).
+- [Tutorials](docs/tutorials/), [how-to guides](docs/how-tos/), [references](docs/reference/), [explanations](docs/explanations/), and [investigations](docs/investigations/).
+- [Feature overview](docs/explanations/feature-list.md) and [architecture decision](docs/reference/adr.md).
+- [CLI quick reference](docs/reference/cli.md) and [full CLI/input reference](docs/reference/cli-reference.md).
+- [Configuration](docs/reference/configuration.md), [dependencies](docs/reference/dependencies.md), and [data-model concepts](docs/reference/data-models.md).
+- [Repository map](docs/reference/repository-map.md), [roadmap](docs/ROADMAP.md), and [release notes](docs/RELEASE_NOTES.md).

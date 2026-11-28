@@ -2,7 +2,7 @@
 
 id: "project-overview"
 title: "Source Explainer project overview"
-revision: 9
+revision: 10
 trailingNewlines: 0
 description: "Introduce the Rust CLI/library, Dolt runtime, data flow, and supported platform checks."
 quadrant: explanation
@@ -47,7 +47,9 @@ flowchart TB
 - [Maintain pages and Markdown](../how-tos/maintain-wiki.md): revision-safe authoring, synchronization, and conflict recovery.
 - [Contribute and test](../how-tos/contribute-and-test.md): Rust commands, integration tests, and native CI matrix.
 - [Schema migrations](../how-tos/schema-migrations.md): add ordered SQL migrations.
-- [CLI reference](../reference/cli-reference.md) and [API reference](../reference/api-reference.md): command and Rust library contracts.
+- [CLI quick reference](../reference/cli.md), [full CLI reference](../reference/cli-reference.md), and [API reference](../reference/api-reference.md): command and Rust library contracts.
+- [Feature list](../explanations/feature-list.md) and [architecture decision](../reference/adr.md): current capabilities and accepted design.
+- [Data model concepts](../reference/data-models.md) and [runtime dependencies](../reference/dependencies.md): entities, crate dependencies, and Dolt prerequisite.
 - [Configuration and local runtime](../reference/configuration.md): install/upgrade commands, environment variables, and local data/security boundaries.
 - [Repository map](../reference/repository-map.md): Rust modules, migrations, and CI.
 - [Storage design](design-and-storage.md), [Dolt runtime](embedded-runtime.md), and [Markdown sync](markdown-sync.md): architecture and failure boundaries.
