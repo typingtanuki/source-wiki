@@ -1,3 +1,4 @@
+use source_explainer::sync::{SyncError, WikiMarkdownSync};
 use source_explainer::{
     CreatePage, CreateSection, DeleteItem, DeleteSection, DoltServer, Quadrant, UpdatePage,
     UpdateSection, Wiki, WikiConflictError, WikiError,
