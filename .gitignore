@@ -3,6 +3,7 @@
 .dolt/
 # Source Wiki local database and credentials
 .source-wiki/
+vendor/embedded-dolt/
 rust/target/
 !rust/Cargo.lock
 .env

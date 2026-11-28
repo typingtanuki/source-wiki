@@ -323,6 +323,14 @@ fn find_dolt_executable() -> Option<PathBuf> {
             }
         }
     }
+    if let Ok(current_exe) = env::current_exe() {
+        if let Some(directory) = current_exe.parent() {
+            let bundled = directory.join(executable_name("dolt"));
+            if bundled.is_file() {
+                return Some(bundled);
+            }
+        }
+    }
     env::split_paths(&env::var_os("PATH")?)
         .map(|p| p.join(executable_name("dolt")))
         .find(|p| p.is_file())
