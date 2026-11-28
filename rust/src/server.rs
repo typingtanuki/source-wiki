@@ -322,7 +322,7 @@ fn initialize_database(executable: &Path, db_dir: &Path) -> Result<(), ServerErr
     create_private_dir(db_dir)?;
     let output = Command::new(executable)
         .arg("init")
-        .arg("--name=Source Explainer Wiki")
+        .arg("--name=Source Wiki")
         .arg("--email=wiki@localhost")
         .env("DOLT_METRICS_DISABLED", "1")
         .current_dir(db_dir)

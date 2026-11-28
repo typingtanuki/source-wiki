@@ -1,8 +1,8 @@
-# Source Explainer roadmap
+# Source Wiki roadmap
 
 ## Current product
 
-Source Explainer is a Rust library and `source-wiki` CLI backed by local Dolt storage. The CLI manages a loopback-only Dolt SQL server for each invocation; the default data root is `.dolt/`. Ordered SQL migrations live under `migrations/` and are embedded in the binary. The Dolt database is canonical; Source Wiki pages are rendered as Markdown under `docs/`.
+Source Wiki is a Rust library and CLI backed by local Dolt storage. The CLI manages a loopback-only Dolt SQL server for each invocation; the default data root is `.dolt/`. Ordered SQL migrations live under `migrations/` and are embedded in the binary. The Dolt database is canonical; documentation pages are rendered as Markdown under `docs/`.
 
 ## Platform status
 

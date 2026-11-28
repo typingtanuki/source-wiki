@@ -949,7 +949,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "source-explainer"
+name = "source-wiki"
 version = "2.0.0"
 dependencies = [
  "chrono",

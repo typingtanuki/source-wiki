@@ -2,7 +2,7 @@
 
 id: "api-reference"
 title: "Rust library API reference"
-revision: 15
+revision: 16
 trailingNewlines: 0
 description: "Document the public Rust crate, server lifecycle, wiki operations, and synchronization contracts."
 quadrant: reference
@@ -10,14 +10,14 @@ quadrant: reference
 
 # Rust library API reference
 
-The Rust crate package is `source-explainer`; its library crate is `source_explainer`, and its executable is `source-wiki`. Public library types are exposed from the crate root except Markdown sync, which is under `source_explainer::sync`. The crate uses Rust 2024 edition and requires Rust 1.85 or newer. It has no generated ORM client or schema-generation step.
+The Rust crate package is `source-wiki`; its library crate is `source_wiki`, and its executable is `source-wiki`. Public library types are exposed from the crate root except Markdown sync, which is under `source_wiki::sync`. The crate uses Rust 2024 edition and requires Rust 1.85 or newer. It has no generated ORM client or schema-generation step.
 
 ## Server and client lifecycle
 
 Dolt must be installed and discoverable as `dolt` (or configured with `SOURCE_WIKI_DOLT_BIN`/`DOLT_BIN`). Start a managed local server, use its `Wiki` pool, and keep the server alive for the full lifetime of database operations:
 
 ```rust
-use source_explainer::DoltServer;
+use source_wiki::DoltServer;
 
 let server = DoltServer::start(".dolt")?;
 let wiki = server.wiki();
@@ -49,4 +49,4 @@ The crate exports `CreatePage`, `UpdatePage`, `CreateSection`, `UpdateSection`, 
 
 ## Markdown synchronization
 
-`source_explainer::sync::WikiMarkdownSync::new(&wiki, root)` provides `render()`, `export()`, and `import()`. Legacy migration is exposed as `preview_legacy_import()` and `import_legacy()`. Import validates paths/frontmatter and applies all database mutations in one transaction. Export is a subsequent filesystem operation; if it fails after an import, the database is committed and `export()` can be rerun. See [Markdown synchronization](../explanations/markdown-sync.md) for format and recovery details.
+`source_wiki::sync::WikiMarkdownSync::new(&wiki, root)` provides `render()`, `export()`, and `import()`. Legacy migration is exposed as `preview_legacy_import()` and `import_legacy()`. Import validates paths/frontmatter and applies all database mutations in one transaction. Export is a subsequent filesystem operation; if it fails after an import, the database is committed and `export()` can be rerun. See [Markdown synchronization](../explanations/markdown-sync.md) for format and recovery details.

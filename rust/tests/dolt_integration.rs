@@ -1,5 +1,5 @@
-use source_explainer::sync::{SyncError, WikiMarkdownSync};
-use source_explainer::{
+use source_wiki::sync::{SyncError, WikiMarkdownSync};
+use source_wiki::{
     CreatePage, CreateSection, DeleteItem, DeleteSection, DoltServer, Quadrant, UpdatePage,
     UpdateSection, Wiki, WikiConflictError, WikiError,
 };
@@ -260,7 +260,7 @@ fn source_wiki_binary_runs_init_crud_and_prime_json() {
         "{}",
         String::from_utf8_lossy(&read.stderr)
     );
-    let page: source_explainer::Page = serde_json::from_slice(&read.stdout).unwrap();
+    let page: source_wiki::Page = serde_json::from_slice(&read.stdout).unwrap();
     assert_eq!(page.body, "CLI body");
 
     let prime = run(&["prime", "--json"]);
@@ -269,7 +269,7 @@ fn source_wiki_binary_runs_init_crud_and_prime_json() {
         "{}",
         String::from_utf8_lossy(&prime.stderr)
     );
-    let report: source_explainer::prime::PrimeReport =
+    let report: source_wiki::prime::PrimeReport =
         serde_json::from_slice(&prime.stdout).unwrap();
     assert_eq!(report.pages.len(), 1);
     assert_eq!(report.pages[0].id, "cli-page");

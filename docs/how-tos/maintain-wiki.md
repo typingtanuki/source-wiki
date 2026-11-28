@@ -2,7 +2,7 @@
 
 id: "maintain-wiki"
 title: "Maintain pages, sections, and Markdown"
-revision: 17
+revision: 18
 trailingNewlines: 1
 description: "Maintain wiki content with Rust CLI/API revision checks and transactional Markdown synchronization."
 quadrant: how_to
@@ -10,7 +10,7 @@ quadrant: how_to
 
 # Maintain pages, sections, and Markdown
 
-Use the `source-wiki` CLI or the Rust `source-explainer` library. Both route mutations through Rust validation, optimistic revision checks, and the edit-history table. Treat the revision returned by each read as a concurrency token; never guess or silently retry a stale write.
+Use the `source-wiki` CLI or the Rust `source_wiki` library. Both route mutations through Rust validation, optimistic revision checks, and the edit-history table. Treat the revision returned by each read as a concurrency token; never guess or silently retry a stale write.
 
 ## Page workflow
 

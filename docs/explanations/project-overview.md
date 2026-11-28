@@ -1,25 +1,25 @@
 ---
 
 id: "project-overview"
-title: "Source Explainer project overview"
-revision: 10
+title: "Source Wiki project overview"
+revision: 11
 trailingNewlines: 0
 description: "Introduce the Rust CLI/library, Dolt runtime, data flow, and supported platform checks."
 quadrant: explanation
 ---
 
-# Source Explainer project overview
+# Source Wiki project overview
 
 ## Overview
 
-Source Explainer is a Rust library and `source-wiki` CLI for maintaining a local project wiki. Wiki pages, sections, revisions, and edit history live in Dolt. The Rust runtime manages a loopback-only Dolt SQL server process, and `docs/` is a generated Markdown projection.
+Source Wiki is a Rust library and `source-wiki` CLI for maintaining a local project wiki. Wiki pages, sections, revisions, and edit history live in Dolt. The Rust runtime manages a loopback-only Dolt SQL server process, and `docs/` is a generated Markdown projection.
 
 ## System at a glance
 
 ```mermaid
 flowchart TB
     maintainer["Project maintainer<br/>Person"]
-    subgraph source_explainer["Source Explainer boundary"]
+    subgraph source_wiki["Source Wiki boundary"]
         direction TB
         cli["source-wiki CLI<br/>Entry point"]
         api["Rust library API<br/>Entry point"]

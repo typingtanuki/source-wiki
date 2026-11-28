@@ -4,7 +4,8 @@ This document records repository-level changes; it does not by itself establish 
 
 ## Unreleased changes
 
-- Replaced the TypeScript CLI/library and Go helper with the Rust `source-explainer` crate and `source-wiki` executable.
+- Replaced the TypeScript CLI/library and Go helper with a Rust implementation and the `source-wiki` executable.
+- Renamed the Cargo package/library from `source-explainer`/`source_explainer` to `source-wiki`/`source_wiki`; the executable remains `source-wiki`. The existing Dolt database identifier `source_explainer` is retained for local-data compatibility.
 - Retained Dolt as the data store and added a Rust-managed, loopback-only Dolt SQL server. Existing local data remains in the Dolt data root; back it up before upgrading the runtime or schema.
 - Added optimistic page/section revisions, transactional edit snapshots, provenance review, Markdown generation/import, legacy import preview, and documentation audit workflows.
 - Added a native Windows, Linux, and macOS CI matrix. The workflow builds and tests on each host; it does not cross-compile from one OS or publish binary artifacts.

@@ -2,7 +2,7 @@
 
 id: "dependencies"
 title: "Runtime and build dependencies"
-revision: 1
+revision: 2
 trailingNewlines: 0
 description: "Distinguish Cargo-managed Rust crates from external runtime requirements and CI tooling."
 quadrant: reference
@@ -12,7 +12,7 @@ quadrant: reference
 
 ## Overview
 
-The crate is `source-explainer` (Rust library `source_explainer`) with the `source-wiki` executable. `rust/Cargo.toml` declares Rust 2024 edition and a minimum Rust version of 1.85; `rust/Cargo.lock` records the resolved dependency graph. Cargo dependencies do not include Dolt itself.
+The crate is `source-wiki` (Rust library `source_wiki`) with the `source-wiki` executable. `rust/Cargo.toml` declares Rust 2024 edition and a minimum Rust version of 1.85; `rust/Cargo.lock` records the resolved dependency graph. Cargo dependencies do not include Dolt itself.
 
 ## Direct Rust dependencies
 

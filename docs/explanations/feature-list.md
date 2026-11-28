@@ -2,7 +2,7 @@
 
 id: "feature-list"
 title: "Product features and boundaries"
-revision: 1
+revision: 2
 trailingNewlines: 0
 description: "Summarize user-visible wiki features and the product boundaries that affect use."
 quadrant: explanation
@@ -12,7 +12,7 @@ quadrant: explanation
 
 ## Overview
 
-Source Explainer is a local Rust library and CLI for maintaining a revision-aware project wiki in Dolt. It combines database-backed authoring and history with generated Markdown that can be reviewed in Git.
+Source Wiki is a local Rust library and CLI for maintaining a revision-aware project wiki in Dolt. It combines database-backed authoring and history with generated Markdown that can be reviewed in Git.
 
 ## User-visible capabilities
 
