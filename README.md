@@ -1,6 +1,6 @@
 # Source Wiki
 
-Source Wiki is a Rust library and `source-wiki` CLI for maintaining a revision-aware project wiki in Dolt. Wiki pages and sections have optimistic revisions and edit history; `docs/` is a generated Markdown projection. The Rust package is `source-wiki`; import its library as `source_wiki`.
+Source Wiki is a Rust library and `source-wiki` CLI for maintaining a revision-aware project wiki in Dolt. It is designed to give AI coding agents project-specific knowledge and evidence-first guidance so they can produce more accurate, useful documentation. People can review and maintain the same wiki through the CLI. Wiki pages and sections have optimistic revisions and edit history; `docs/` is a generated Markdown projection. The Rust package is `source-wiki`; import its library as `source_wiki`.
 
 ## Prerequisites
 
@@ -50,6 +50,7 @@ The quality workflow is configured to build, test, and run Clippy on native Wind
 
 ## Documentation
 
+- [Add Source Wiki to a project for AI-agent documentation](docs/how-tos/add-source-wiki-to-project.md).
 - [Tutorials](docs/tutorials/), [how-to guides](docs/how-tos/), [references](docs/reference/), [explanations](docs/explanations/), and [investigations](docs/investigations/).
 - [Feature overview](docs/explanations/feature-list.md) and [architecture decision](docs/reference/adr.md).
 - [CLI quick reference](docs/reference/cli.md) and [full CLI/input reference](docs/reference/cli-reference.md).
