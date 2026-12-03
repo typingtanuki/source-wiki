@@ -2,6 +2,19 @@
 
 Source Wiki is a Rust library and `source-wiki` CLI for maintaining a revision-aware project wiki in Dolt. It is designed to give AI coding agents project-specific knowledge and evidence-first guidance so they can produce more accurate, useful documentation. People can review and maintain the same wiki through the CLI. Wiki pages and sections have optimistic revisions and edit history; `docs/` is a generated Markdown projection. The Rust package is `source-wiki`; import its library as `source_wiki`.
 
+## How Source Wiki improves project documentation
+
+Source Wiki is designed for AI coding agents to turn evidence in a project—source code, configuration, tests, and build workflows—into useful, maintainable documentation. Its guidance prompts agents to verify facts against those sources, capture important behavior and relationships as focused wiki pages, and generate a Markdown projection that people can review. This produces more than a list of files: it makes the project's purpose, workflows, interfaces, constraints, and design decisions easier to find and understand.
+
+The four Diátaxis quadrants keep pages useful for different reader needs:
+
+- **Tutorials** teach through a guided path to a first successful result.
+- **How-to guides** provide steps for completing a specific task.
+- **Reference** pages provide precise facts about interfaces, configuration, and behavior.
+- **Explanations** describe why the project works as it does, including architecture and trade-offs.
+
+Keep each page focused on one subject. Use the root README to orient new readers and direct them to the right quadrant, rather than duplicating the detailed content.
+
 ## Prerequisites
 
 - Rust 1.85 or newer. Install with [rustup](https://rustup.rs/).
@@ -50,9 +63,23 @@ The quality workflow is configured to build, test, and run Clippy on native Wind
 
 ## Documentation
 
+### Tutorial
+
+- [Tutorials](docs/tutorials/).
+
+### How-to
+
 - [Add Source Wiki to a project for AI-agent documentation](docs/how-tos/add-source-wiki-to-project.md).
-- [Tutorials](docs/tutorials/), [how-to guides](docs/how-tos/), [references](docs/reference/), [explanations](docs/explanations/), and [investigations](docs/investigations/).
-- [Feature overview](docs/explanations/feature-list.md) and [architecture decision](docs/reference/adr.md).
-- [CLI quick reference](docs/reference/cli.md) and [full CLI/input reference](docs/reference/cli-reference.md).
-- [Configuration](docs/reference/configuration.md), [dependencies](docs/reference/dependencies.md), and [data-model concepts](docs/reference/data-models.md).
-- [Repository map](docs/reference/repository-map.md), [roadmap](docs/ROADMAP.md), and [release notes](docs/RELEASE_NOTES.md).
+- [How-to guides](docs/how-tos/).
+
+### Reference
+
+- [Reference pages](docs/reference/).
+
+### Explanation
+
+- [Explanations](docs/explanations/).
+
+### Other project records
+
+- [Investigations](docs/investigations/), [roadmap](docs/ROADMAP.md), and [release notes](docs/RELEASE_NOTES.md).

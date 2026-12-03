@@ -7,7 +7,7 @@ This file provides instructions and context for AI coding agents working on this
 
 Run `source-wiki init [technology ...]` to initialize the local Dolt database and replace its technology hints; no names clears the list. Then run `source-wiki prime` before answering project questions. Use `source-wiki list` and `source-wiki read` to inspect pages. Manage page and section content with `source-wiki add`, `update-page`, `delete`, `create-section`, `update-section`, and `delete-section`, always reading first and passing the current revision. Include a concise description when creating or updating a page.
 
-Run `source-wiki generate` to render pages under `docs/`. Never edit generated Markdown or frontmatter directly; import external edits only with an explicit `source-wiki update` request.
+Run `source-wiki generate` to render pages under `docs/`. Never edit generated Markdown or frontmatter directly; import external edits only with an explicit `source-wiki update` request. Organize root README links under the four Diátaxis headings (tutorials, how-to guides, reference, explanations); use the root README only for onboarding and navigation. Keep each page mono-thematic. For any folder `aaa` in `docs/` containing more than one Markdown page in its subtree, create the sibling `aaa.md` as a table of contents with links and short descriptions, and keep topic content on separate pages.
 <!-- END SOURCE-WIKI MANAGED INSTRUCTIONS -->
 
 <!-- BEGIN BEADS INTEGRATION v:1 profile:minimal hash:1105d646 -->

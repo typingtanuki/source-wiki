@@ -57,7 +57,9 @@ Make requirements conditional on verified capabilities and audience needs. For e
 
 When explanations are warranted, describe purpose and observable behavior, then cover the design, interactions, data/control flow, lifecycle, inputs and outputs, invariants, failure and boundary cases, and relevant security, performance, compatibility, and operational trade-offs. Depth should match complexity and risk. Write clearly enough that a reviewer can understand consequential claims; use source references and diagrams as supporting evidence, not as substitutes for explanation.
 
-Organize documentation with clear audience-appropriate distinctions (for example tutorials, how-tos, reference, and explanations) where useful. Use lowercase folders and hyphenated IDs for generated Source Wiki pages. Keep examples, commands, and claims verified; mark unavailable or conflicting evidence as unverified.
+Organize documentation using the four Diátaxis quadrants: tutorials for learning, how-to guides for tasks, references for precise facts, and explanations for understanding. Group links in the root README under those four headings. The root README is the sole onboarding and navigation page; keep substantive topics on dedicated pages.
+
+Keep every page mono-thematic: one page, one coherent subject. If a folder `aaa` under `docs/` contains more than one Markdown page anywhere in its subtree, create the sibling `aaa.md` as a table of contents with links and short descriptions for those pages. Put the actual topic content in separate pages; do not turn a table of contents or the root README into a collection of full topics.
 
 ## Applying the guidance
 
