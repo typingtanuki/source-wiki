@@ -3,6 +3,7 @@ name = "source-wiki"
 version = "2.0.0"
 edition = "2024"
 rust-version = "1.85"
+license = "MIT"
 
 [lib]
 name = "source_wiki"
